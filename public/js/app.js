@@ -82,5 +82,12 @@ async function drawHero() {
   $('#hero-strip').className = layout.id;
 }
 
+// Render gói Free cho máy chủ ngủ sau 15 phút không có ai truy cập và xóa luôn ảnh QR,
+// nên trang đang mở tự gọi máy chủ đều đặn. Mất mạng thì bỏ qua, lần sau gọi lại.
+const KEEP_AWAKE_MS = 5 * 60_000;
+const keepAwake = () => { fetch('/healthz', { cache: 'no-store' }).catch(() => {}); };
+setInterval(keepAwake, KEEP_AWAKE_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+
 $('#hold-seconds').textContent = HOLD_MS / 1000;
 show('start');

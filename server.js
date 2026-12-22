@@ -184,6 +184,8 @@ export function createServer() {
       if (req.method === 'POST' && pathname === '/api/share') return await handleShare(req, res, server.address().port);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Không hỗ trợ');
 
+      if (pathname === '/healthz') return send(res, 200, 'ok', undefined, { 'Cache-Control': 'no-store' });
+
       const photo = pathname.match(/^\/p\/([\w-]{22})(\.jpg)?$/);
       if (photo) {
         const file = path.join(SHARE_DIR, `${photo[1]}.jpg`);

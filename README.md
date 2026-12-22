@@ -41,7 +41,7 @@ Dự án có sẵn `render.yaml` để đăng lên [Render](https://render.com):
 2. Trên Render chọn **New > Blueprint**, nối với kho đó rồi bấm **Apply**.
 3. Mở địa chỉ `https://….onrender.com` mà Render cấp.
 
-Camera chỉ hoạt động trên địa chỉ HTTPS, Render có sẵn. Gói miễn phí tự ngủ sau 15 phút không có ai truy cập, lần mở kế tiếp chờ khoảng một phút, và ảnh QR đang giữ sẽ mất khi máy chủ ngủ.
+Camera chỉ hoạt động trên địa chỉ HTTPS, Render có sẵn. Gói miễn phí tự ngủ sau 15 phút không có ai truy cập, lần mở kế tiếp chờ khoảng một phút, và ảnh QR đang giữ sẽ mất khi máy chủ ngủ. Khi có ít nhất một trang FabBooth đang mở, trang tự gọi máy chủ 5 phút một lần (`KEEP_AWAKE_MS` trong `public/js/app.js`) nên máy chủ không ngủ giữa sự kiện. Máy đang mở trang thì đừng để vào chế độ ngủ.
 
 Khi chạy công khai, máy chủ giới hạn mỗi mạng gửi 60 ảnh trong 10 phút, mỗi ảnh tối đa 10 MB, giữ tổng cộng 300 MB và xóa ảnh sau 1 giờ. Đổi bằng `RATE_LIMIT`, `SHARE_MB`, `SHARE_HOURS`.
 

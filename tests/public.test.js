@@ -15,6 +15,11 @@ after(async () => { server.closeAllConnections(); server.close(); await rm(dir, 
 const jpg = (size = 100) => { const b = Buffer.alloc(size, 1); b[0] = 0xff; b[1] = 0xd8; return b; };
 const send = (ip, body = jpg()) => fetch(`${base}/api/share`, { method: 'POST', body, headers: { 'X-Forwarded-For': ip } });
 
+test('có địa chỉ để trang gọi giữ máy chủ thức, không bị lưu đệm', async () => {
+  const res = await fetch(`${base}/healthz`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+});
 test('mã QR dùng địa chỉ công khai', async () => {
   const data = await (await send('1.1.1.1')).json();
   assert.match(data.url, /^https:\/\/fabbooth\.example\/p\/[\w-]{22}$/);
