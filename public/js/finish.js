@@ -5,6 +5,9 @@ import { $, el, state, toast } from './state.js';
 
 // Trên điện thoại, bảng chia sẻ của máy cho lưu thẳng vào thư viện ảnh hoặc gửi Zalo, Instagram.
 const phone = matchMedia('(pointer: coarse)').matches;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+// Trình duyệt nằm trong Zalo, Facebook, Instagram… thường chặn việc tải tệp mà không báo gì.
+const inApp = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/i.test(navigator.userAgent);
 let file, canvas, urls = [], shared = null;
 
 export function initFinish({ onBack, onAgain }) {
@@ -17,6 +20,9 @@ export function initFinish({ onBack, onAgain }) {
   $('#print').onclick = print;
   $('.paper').addEventListener('animationend', () => $('.paper').classList.replace('out', 'ready'));
   $('#qr-close').onclick = () => $('#qr-dialog').close();
+  $('#qr-copy').onclick = copyLink;
+  $('#save-close').onclick = () => $('#save-dialog').close();
+  $('#save-link').onclick = () => { $('#save-dialog').close(); share(); };
 }
 
 const track = (blob) => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
@@ -33,6 +39,7 @@ export async function openFinish() {
   file = new File([blob], 'fabbooth.jpg', { type: 'image/jpeg' });
   const canShare = phone && Boolean(navigator.canShare?.({ files: [file] }));
   $('#native-share').hidden = !canShare;
+  $('#native-share').textContent = ios ? 'Lưu vào Ảnh hoặc gửi' : 'Gửi ảnh cho bạn bè';
   $('#share').className = canShare ? 'btn soft' : 'btn big';
   img.src = track(blob);
   await img.decode();
@@ -43,16 +50,47 @@ export async function openFinish() {
 async function save(type, ext, quality) {
   const d = new Date(), two = (n) => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-  const a = el('a', { href: track(await toBlob(canvas, type, quality)), download: `fabbooth-${stamp}.${ext}` });
-  document.body.append(a); a.click(); a.remove();
-  toast('Đã tải ảnh về máy.');
+  const name = `fabbooth-${stamp}.${ext}`;
+  const image = new File([await toBlob(canvas, type, quality)], name, { type });
+  const href = track(image);
+  // iPhone cất tệp tải về ở ứng dụng Tệp, muốn vào thư viện Ảnh phải qua bảng chia sẻ hoặc nhấn giữ ảnh.
+  if (!phone || !(ios || inApp)) {
+    const a = el('a', { href, download: name });
+    document.body.append(a); a.click(); a.remove();
+  }
+  if (!phone) return toast(`Đang tải ${name}. Ảnh nằm trong thư mục Tải xuống.`);
+
+  const canShare = ios && Boolean(navigator.canShare?.({ files: [image] }));
+  $('#save-img').src = href;
+  $('#save-share').hidden = !canShare;
+  $('#save-share').onclick = () => sendFile(image);
+  $('#save-link').hidden = !inApp || canShare;
+  Object.assign($('#save-file'), { href, download: name, hidden: inApp, textContent: ios ? 'Tải vào mục Tệp' : 'Tải lại' });
+  $('#save-note').textContent = canShare
+    ? 'Bấm Lưu vào Ảnh rồi chọn “Lưu hình ảnh”. Hoặc nhấn giữ vào ảnh ở trên và chọn Lưu vào Ảnh.'
+    : inApp
+    ? 'Bạn đang mở trang trong một ứng dụng khác nên máy có thể chặn lưu ảnh. Bấm Lấy link ảnh, chép link rồi dán vào Chrome hoặc Safari để tải.'
+    : ios
+    ? 'Nhấn giữ vào ảnh ở trên rồi chọn Lưu vào Ảnh.'
+    : 'Ảnh nằm trong thư mục Tải xuống (Download). Mở ứng dụng Tệp, hoặc album Download trong thư viện ảnh để xem.';
+  $('#save-dialog').showModal();
 }
 
-async function nativeShare() {
-  try { await navigator.share({ files: [file], title: 'FabBooth' }); } catch (err) {
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText($('#qr-url').textContent);
+    $('#qr-copy').textContent = 'Đã chép link';
+  } catch { $('#qr-copy').textContent = 'Nhấn giữ vào link để chép'; }
+}
+
+const nativeShare = () => sendFile(file);
+async function sendFile(image) {
+  try { await navigator.share({ files: [image] }); } catch (err) {
     if (err.name === 'AbortError') return;
     console.error(err);
-    toast('Chưa mở được bảng chia sẻ. Bạn dùng nút Tải JPG nhé.');
+    // Thông báo nổi bị hộp thoại che, nên khi hộp thoại đang mở thì báo ngay trong đó.
+    if ($('#save-dialog').open) $('#save-note').textContent = 'Chưa mở được bảng chia sẻ. Bạn nhấn giữ vào ảnh ở trên rồi chọn Lưu vào Ảnh.';
+    else toast('Chưa mở được bảng chia sẻ. Bạn dùng nút Tải JPG nhé.');
   }
 }
 
@@ -81,6 +119,7 @@ async function share() {
       : 'Máy này chưa vào mạng nào nên điện thoại chưa mở được. Hãy kết nối Wi-Fi rồi tạo lại mã.';
     $('#qr-url').textContent = shared.url;
     if (!shared.reachable) shared = null;
+    $('#qr-copy').textContent = 'Chép link';
     $('#qr-dialog').showModal();
   } catch (err) {
     console.error(err);
