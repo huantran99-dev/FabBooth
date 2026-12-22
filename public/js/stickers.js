@@ -27,7 +27,7 @@ const bow = (cx, cy, s, fill, dark) => `<g transform="translate(${cx} ${cy}) sca
 const S = (id, name, group, w, h, body, opts = {}) => ({ id, name, group, w, h, svg: wrap(w, h, body), outline: true, ...opts });
 
 export const GROUPS = [
-  { id: 'lab', name: 'EIU FabLab' },
+  { id: 'lab', name: 'EIU và EIU FabLab' },
   { id: 'wear', name: 'Đeo lên mặt' },
   { id: 'pals', name: 'Bạn nhỏ' },
   { id: 'sweet', name: 'Đồ ngọt' },
@@ -37,6 +37,11 @@ export const GROUPS = [
 export const STICKERS = [
   // EIU FabLab
   { id: 'logo', name: 'Logo EIU FabLab', group: 'lab', w: 190, h: 218, src: '/brand/eiu-fablab.png', outline: false },
+  { id: 'logo-eiu', name: 'Logo EIU', group: 'lab', w: 270, h: 98, src: '/brand/eiu.png', outline: false },
+  S('gradcap', 'Mũ tốt nghiệp', 'lab', 240, 170, `
+    <path fill="#0d2f4e" d="M62 78V122Q120 156 178 122V78Z"/><path fill="#134169" d="M120 18L226 66 120 114 14 66Z"/>
+    ${shine('M52 64L104 41', 5)}<path stroke="#d3a95f" stroke-width="7" d="M120 66L204 82V116"/><circle cx="120" cy="66" r="8" fill="#d3a95f"/>
+    <path fill="#ffd45e" d="M196 114H212L218 148H190Z"/>`),
   S('goggles', 'Kính bảo hộ', 'lab', 270, 120, `
     <path fill="#0d4069" d="M6 44L34 38V82L6 76ZM264 44L236 38V82L264 76Z"/>
     <path fill="#ffd45e" d="M58 14H212Q242 14 242 46V66Q242 104 206 104 168 104 154 82 146 70 135 70 124 70 116 82 102 104 64 104 28 104 28 66V46Q28 14 58 14Z"/>

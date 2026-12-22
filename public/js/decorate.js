@@ -1,5 +1,5 @@
 // Bàn trang trí: khung, sticker, chữ. Sticker là phần tử thật trên trang nên dùng được cả chuột, cảm ứng và bàn phím.
-import { FRAMES, composeStrip, getFrame } from './compose.js';
+import { BRAND, FRAMES, composeStrip, drawBrand, drawMarks, getFrame } from './compose.js';
 import { buildControls } from './controls.js';
 import { GROUPS, STICKERS, TEXT_COLORS, TEXT_PRESETS, loadSticker, loadText, svgUrl } from './stickers.js';
 import { $, develop, el, state, today, toast } from './state.js';
@@ -29,13 +29,15 @@ export function initDecorate({ onBack, onFinish }) {
   ]));
 
   $('#frame-list').append(...FRAMES.map((f) => {
-    const canvas = el('canvas', { width: 120, height: 150 });
+    const canvas = el('canvas', { width: 240, height: 300 });
     const c = canvas.getContext('2d');
-    c.scale(.4, .4);
+    c.scale(.8, .8);
     f.paint(c, 300, 375);
-    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(45, 45, 210, 190, f.radius); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(35, 35, 230, 200, f.radius); c.fill();
     if (f.id === 'white') { c.strokeStyle = '#e5d8d8'; c.lineWidth = 3; c.stroke(); }
-    c.fillStyle = f.plate ?? f.ink; c.beginPath(); c.roundRect(75, 290, 150, 26, 13); c.fill();
+    if (f.plate) { c.fillStyle = f.plate; c.beginPath(); c.roundRect(14, 252, 272, 108, 18); c.fill(); }
+    const k = 246 / BRAND.w;
+    drawBrand(c, { x: 27, y: 265, k }, f.ring ?? f.ink).catch(() => {}); // thiếu logo thì vẫn chọn khung được
     return el('button', { type: 'button', value: f.id, onclick: () => { state.frame = f.id; syncFrames(); schedule(); } }, canvas, el('span', { textContent: f.name }));
   }));
 
@@ -97,7 +99,18 @@ function schedule(photosChanged = false) {
     pending = false;
     if (redevelop) { redevelop = false; photos = developAll(1.25, photos); }
     await composeStrip({ ...composition(photos), scale: state.layoutId === 'grid4' ? 1 : 1.5, canvas: $('#board-canvas') });
+    await drawTop();
   });
+}
+/** Lớp logo cố định nằm trên sticker, để lúc trang trí nhìn giống hệt ảnh tải về. */
+async function drawTop() {
+  const { layout } = state, base = $('#board-canvas'), next = el('canvas', { width: base.width, height: base.height });
+  const c = next.getContext('2d');
+  c.scale(base.width / layout.w, base.height / layout.h);
+  await drawMarks(c, layout, getFrame(state.frame));
+  const top = $('#board-marks');
+  top.width = next.width; top.height = next.height;
+  top.getContext('2d').drawImage(next, 0, 0);
 }
 const developAll = (scale, reuse = []) => state.layout.photos.map((r, i) => (state.shots[i] ? develop(state.shots[i], r.w * scale, r.h * scale, reuse[i]) : null));
 const composition = (list) => ({ layout: state.layout, frame: getFrame(state.frame), photos: list, caption: state.caption, date: state.showDate ? today() : '' });

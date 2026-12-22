@@ -25,6 +25,8 @@ Lần đầu vào buồng chụp cần có mạng để tải mô hình nhận d
 | Bộ lọc, mức chỉnh da và ánh sáng mặc định | `public/js/effects.js` |
 | Sticker, câu chữ có sẵn | `public/js/stickers.js` |
 | Khung và kích thước dải ảnh | `public/js/compose.js` |
+| Góc đặt logo cứng trên từng ảnh | `marks` và `markSize` của từng kiểu dải trong `public/js/compose.js` |
+| Thẻ nhận diện EIU và EIU FabLab trên mọi khung | `drawBrand` trong `public/js/compose.js`, logo ở `public/brand/` |
 | Cổng, số giờ giữ ảnh | biến môi trường `PORT`, `SHARE_HOURS` |
 | Địa chỉ trong mã QR khi đưa lên tên miền riêng | biến môi trường `PUBLIC_URL` |
 
