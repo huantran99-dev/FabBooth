@@ -1,5 +1,7 @@
 // Bộ sticker vẽ tay bằng SVG. Mỗi hình được chuyển thành canvas có viền trắng như sticker bế.
 
+import { LAB_ART } from './labart.js';
+
 const INK = '#5b3836';
 const wrap = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 3}" height="${h * 3}"><g stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">${body}</g></svg>`;
 
@@ -38,31 +40,14 @@ export const STICKERS = [
   // EIU FabLab
   { id: 'logo', name: 'Logo EIU FabLab', group: 'lab', w: 190, h: 218, src: '/brand/eiu-fablab.png', outline: false },
   { id: 'logo-eiu', name: 'Logo EIU', group: 'lab', w: 270, h: 98, src: '/brand/eiu.png', outline: false },
-  S('gradcap', 'Mũ tốt nghiệp', 'lab', 240, 170, `
-    <path fill="#0d2f4e" d="M62 78V122Q120 156 178 122V78Z"/><path fill="#134169" d="M120 18L226 66 120 114 14 66Z"/>
-    ${shine('M52 64L104 41', 5)}<path stroke="#d3a95f" stroke-width="7" d="M120 66L204 82V116"/><circle cx="120" cy="66" r="8" fill="#d3a95f"/>
-    <path fill="#ffd45e" d="M196 114H212L218 148H190Z"/>`),
+  ...LAB_ART,
   S('goggles', 'Kính bảo hộ', 'lab', 270, 120, `
     <path fill="#0d4069" d="M6 44L34 38V82L6 76ZM264 44L236 38V82L264 76Z"/>
     <path fill="#ffd45e" d="M58 14H212Q242 14 242 46V66Q242 104 206 104 168 104 154 82 146 70 135 70 124 70 116 82 102 104 64 104 28 104 28 66V46Q28 14 58 14Z"/>
     <path fill="#bfe6fb" fill-opacity=".8" d="M62 30H116Q122 30 121 40 118 88 66 88 44 88 44 64V48Q44 30 62 30ZM208 30H154Q148 30 149 40 152 88 204 88 226 88 226 64V48Q226 30 208 30Z"/>${shine('M58 62q2-14 14-18M164 62q2-14 14-18')}`),
-  S('robot', 'Robot', 'lab', 190, 190, `
-    <path d="M95 36V16"/><circle cx="95" cy="13" r="9" fill="#cd2027"/><path fill="#33459d" d="M10 88H28V128H10ZM162 88H180V128H162Z"/>
-    <rect x="26" y="36" width="138" height="118" rx="32" fill="#dce9fb"/><rect x="42" y="56" width="106" height="72" rx="24" fill="#0d4069"/>
-    <g fill="#8ef0b4" stroke="none"><ellipse cx="72" cy="86" rx="8" ry="11"/><ellipse cx="118" cy="86" rx="8" ry="11"/></g><path stroke="#8ef0b4" d="M85 104q10 10 20 0"/>
-    <g fill="#ff9fb0" stroke="none"><ellipse cx="56" cy="107" rx="8" ry="5"/><ellipse cx="134" cy="107" rx="8" ry="5"/></g><path fill="#139b49" d="M62 154H128V176H62Z"/>`),
-  S('printer', 'Máy in 3D', 'lab', 200, 200, `
-    <path fill="#33459d" fill-rule="evenodd" d="M30 14H170Q186 14 186 30V170Q186 186 170 186H30Q14 186 14 170V30Q14 14 30 14ZM36 36V146H164V36Z"/><path fill="#eef4ff" d="M36 36H164V146H36Z"/>
-    <path stroke-width="7" d="M38 56H162"/><path fill="#cd2027" d="M84 42H116V68L104 82H96L84 68Z"/>
-    ${heart(100, 112, .6, '#ff8fa6')}<path fill="#139b49" d="M58 134H142V144H58Z"/>
-    <g fill="#fff" stroke="none"><circle cx="82" cy="164" r="5"/><circle cx="118" cy="164" r="5"/></g><path stroke="#fff" stroke-width="4" d="M94 166q6 6 12 0"/>`),
   S('gear', 'Bánh răng', 'lab', 190, 190, `
     <path fill="#5fc487" d="${Array.from({ length: 32 }, (_, i) => { const a = ((i + .5) / 32) * Math.PI * 2, d = i % 4 < 2 ? 84 : 65; return (i ? 'L' : 'M') + (95 + Math.cos(a) * d).toFixed(1) + ' ' + (95 + Math.sin(a) * d).toFixed(1); }).join('')}Z"/><circle cx="95" cy="95" r="45" fill="#fff"/>
     ${eyes(95, 90, 18, 6)}${cheeks(95, 104, 31, '#ffb0c0', 8)}${smile(95, 98, 6)}`),
-  S('drone', 'Drone', 'lab', 240, 150, `
-    <path stroke-width="9" d="M46 44L88 72M194 44L152 72"/><g fill="#ffb9bd"><ellipse cx="46" cy="32" rx="38" ry="10"/></g><g fill="#b9e6c8"><ellipse cx="194" cy="32" rx="38" ry="10"/></g><path stroke-width="7" d="M46 34V48M194 34V48"/>
-    <path fill="#33459d" d="M120 46C164 46 178 68 176 92 174 118 150 126 120 126 90 126 66 118 64 92 62 68 76 46 120 46Z"/><ellipse cx="120" cy="86" rx="40" ry="26" fill="#fff"/>
-    ${eyes(120, 82, 15, 5.5)}${cheeks(120, 94, 27, '#ffb0c0', 7)}${smile(120, 90, 5)}<path d="M84 124L72 140M156 124L168 140"/>`),
 
   // Đeo lên mặt
   S('bunny-ears', 'Tai thỏ', 'wear', 240, 170, `
@@ -227,6 +212,13 @@ export function loadSticker(id) {
         return canvas;
       }
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (def.mark) {
+        const [x, y, w] = def.mark.map((v) => v * SCALE), c = canvas.getContext('2d'), mark = new Image();
+        mark.src = '/brand/icon.png';
+        await mark.decode();
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(mark, x - w / 2, y - w / 2, w, w);
+      }
       return def.outline ? dieCut(canvas, 7 * SCALE) : canvas;
     })());
   }

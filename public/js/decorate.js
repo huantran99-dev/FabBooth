@@ -1,5 +1,5 @@
 // Bàn trang trí: khung, sticker, chữ. Sticker là phần tử thật trên trang nên dùng được cả chuột, cảm ứng và bàn phím.
-import { BRAND, FRAMES, composeStrip, drawBrand, drawMarks, getFrame } from './compose.js';
+import { FRAMES, LAYOUTS, composeStrip, drawMarks, getFrame } from './compose.js';
 import { buildControls } from './controls.js';
 import { GROUPS, STICKERS, TEXT_COLORS, TEXT_PRESETS, loadSticker, loadText, svgUrl } from './stickers.js';
 import { $, develop, el, state, today, toast } from './state.js';
@@ -29,15 +29,8 @@ export function initDecorate({ onBack, onFinish }) {
   ]));
 
   $('#frame-list').append(...FRAMES.map((f) => {
-    const canvas = el('canvas', { width: 240, height: 300 });
-    const c = canvas.getContext('2d');
-    c.scale(.8, .8);
-    f.paint(c, 300, 375);
-    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(35, 35, 230, 200, f.radius); c.fill();
-    if (f.id === 'white') { c.strokeStyle = '#e5d8d8'; c.lineWidth = 3; c.stroke(); }
-    if (f.plate) { c.fillStyle = f.plate; c.beginPath(); c.roundRect(14, 252, 272, 108, 18); c.fill(); }
-    const k = 246 / BRAND.w;
-    drawBrand(c, { x: 27, y: 265, k }, f.ring ?? f.ink).catch(() => {}); // thiếu logo thì vẫn chọn khung được
+    const canvas = el('canvas', { width: 240, height: 360 }), { grid4 } = LAYOUTS;
+    composeStrip({ layout: grid4, frame: f, photos: grid4.photos.map(() => null), caption: '', date: '', scale: .2, canvas }).catch(console.error); // thiếu hình thì vẫn chọn khung được
     return el('button', { type: 'button', value: f.id, onclick: () => { state.frame = f.id; syncFrames(); schedule(); } }, canvas, el('span', { textContent: f.name }));
   }));
 

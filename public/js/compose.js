@@ -4,110 +4,70 @@ import { loadSticker } from './stickers.js';
 // Màu lấy từ logo EIU.
 const NAVY = '#134169', GOLD = '#a68556';
 
-const column = (n, h, top, gap) => Array.from({ length: n }, (_, i) => ({ x: 40, y: top + i * (h + gap), w: 520, h }));
+const column = (h, pitch, n) => Array.from({ length: n }, (_, i) => ({ x: 46, y: 214 + i * pitch, w: 508, h }));
 
 // Đơn vị: 300 điểm = 1 inch. Dải dọc 2x6 inch, tấm vuông vức 4x6 inch.
+// border: bề dày viền quanh ảnh. title: tâm và bề ngang chữ FABLAB. slots: chỗ đứng của các hình FabLab [x, y, cỡ, góc nghiêng],
+// luôn gối lên mép ảnh để cắt ảnh ra vẫn còn. bubble: chỗ đặt bong bóng lời thoại. ground: độ cao của mây.
 // text: tâm dòng chữ và bề ngang tối đa. brand: góc trên trái và cỡ của thẻ nhận diện EIU | EIU FabLab.
-// marks: góc đặt logo cứng trên từng ảnh, theo thứ tự [EIU, EIU FabLab]; tl, tr, bl, br là trên trái, trên phải, dưới trái, dưới phải.
-// plate: nền chân dải, dùng cho khung có hoạ tiết rối.
 export const LAYOUTS = {
   strip4: {
-    id: 'strip4', name: 'Dải 4 ảnh', note: '5 × 15 cm', w: 600, h: 1800, photos: column(4, 350, 36, 16),
-    marks: [['tl', 'tr'], ['br', 'tl'], ['tl', 'br'], ['bl', 'br']], markSize: 1,
-    text: { x: 300, y: 1544, room: 480 }, brand: { x: 86, y: 1622, k: 1 }, plate: { x: 40, y: 1500, w: 520, h: 284 },
+    id: 'strip4', name: 'Dải 4 ảnh', note: '5 × 15 cm', w: 600, h: 1800, photos: column(288, 330, 4), border: 14,
+    title: { x: 300, y: 104, w: 450 }, slots: [[512, 523, 156, 5], [84, 853, 158, -5], [512, 1183, 156, 4]], bubble: [112, 1190, 1, -6], ground: 1668,
+    text: { x: 300, y: 1548, room: 480 }, brand: { x: 86, y: 1628, k: 1 },
   },
   strip3: {
-    id: 'strip3', name: 'Dải 3 ảnh', note: '5 × 15 cm', w: 600, h: 1800, photos: column(3, 474, 36, 18),
-    marks: [['tl', 'tr'], ['br', 'tl'], ['bl', 'tr']], markSize: 1.1,
-    text: { x: 300, y: 1549, room: 480 }, brand: { x: 86, y: 1625, k: 1 }, plate: { x: 40, y: 1510, w: 520, h: 274 },
+    id: 'strip3', name: 'Dải 3 ảnh', note: '5 × 15 cm', w: 600, h: 1800, photos: column(398, 442, 3), border: 14,
+    title: { x: 300, y: 104, w: 450 }, slots: [[512, 633, 168, 5], [86, 1075, 170, -5], [516, 1428, 156, 4]], bubble: [494, 1070, 1, 6], ground: 1668,
+    text: { x: 300, y: 1553, room: 480 }, brand: { x: 86, y: 1630, k: 1 },
   },
   grid4: {
-    id: 'grid4', name: 'Tấm 4 ảnh', note: '10 × 15 cm', w: 1200, h: 1800,
-    photos: [[45, 45], [615, 45], [45, 795], [615, 795]].map(([x, y]) => ({ x, y, w: 540, h: 720 })),
-    marks: [['tl', 'br'], ['tr', 'bl'], ['tr', 'bl'], ['tl', 'br']], markSize: 1.2,
-    text: { x: 945, y: 1630, room: 390 }, brand: { x: 66, y: 1560, k: 1.35 }, plate: { x: 45, y: 1533, w: 1110, h: 248 },
+    id: 'grid4', name: 'Tấm 4 ảnh', note: '10 × 15 cm', w: 1200, h: 1800, border: 20,
+    photos: [[70, 270], [630, 270], [70, 914], [630, 914]].map(([x, y]) => ({ x, y, w: 500, h: 580 })),
+    title: { x: 580, y: 128, w: 640 }, slots: [[1066, 226, 230, 6], [122, 868, 236, -6], [1062, 1404, 256, 4]], bubble: [146, 128, 1.35, -7], ground: 1690,
+    text: { x: 925, y: 1642, room: 420 }, brand: { x: 60, y: 1562, k: 1.35 },
   },
 };
 
-const checks = (size, a, b) => (c, w, h) => {
-  c.fillStyle = a; c.fillRect(0, 0, w, h);
-  c.fillStyle = b;
-  for (let y = 0; y * size < h; y++) for (let x = y % 2; x * size < w; x += 2) c.fillRect(x * size, y * size, size, size);
+// ---- Hoạ tiết nền, vẽ chìm bằng màu trắng ----
+const squares = (c, w, h) => { c.globalAlpha = .5; for (let i = 24; i < Math.max(w, h); i += 60) { c.fillRect(i, 0, 3, h); c.fillRect(0, i, w, 3); } };
+const puffs = (c, w, h) => {
+  c.globalAlpha = .55;
+  for (let i = 0, y = 60; y < h; y += 190, i++) for (let x = i % 2 ? 20 : -140; x < w; x += 320) for (const [dx, dy, r] of [[0, 0, 26], [34, -16, 36], [74, -4, 28], [36, 8, 26]]) { c.beginPath(); c.arc(x + dx + 60, y + dy, r, 0, 7); c.fill(); }
 };
-const gingham = (size, bg, line) => (c, w, h) => {
-  c.fillStyle = bg; c.fillRect(0, 0, w, h);
-  c.fillStyle = line; c.globalAlpha = .5;
-  for (let x = 0; x < w; x += size * 2) c.fillRect(x, 0, size, h);
-  for (let y = 0; y < h; y += size * 2) c.fillRect(0, y, w, size);
-  c.globalAlpha = 1;
+/** Đường lượn xếp chồng như các lớp nhựa in 3D. */
+const layers = (c, w, h) => {
+  c.globalAlpha = .55; c.strokeStyle = '#fff'; c.lineWidth = 5;
+  for (let y = 16; y < h + 20; y += 32) { c.beginPath(); for (let x = -10; x <= w + 10; x += 10) c.lineTo(x, y + Math.sin(x / 48) * 9); c.stroke(); }
 };
-const dots = (gap, r, bg, dot) => (c, w, h) => {
-  c.fillStyle = bg; c.fillRect(0, 0, w, h);
-  c.fillStyle = dot;
-  for (let row = 0, y = 0; y < h + gap; y += gap / 2, row++) {
-    for (let x = row % 2 ? gap / 2 : 0; x < w + gap; x += gap) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-  }
+/** Đường mạch điện chạy dọc hai bên. */
+const circuit = (c, w, h) => {
+  c.globalAlpha = .7; c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineJoin = 'round';
+  for (let i = 0, y = 20; y < h; y += 88, i++) for (let x = i % 2 ? -30 : 50; x < w; x += 190) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 70, y); c.lineTo(x + 104, y + 34); c.lineTo(x + 138, y + 34); c.stroke(); c.beginPath(); c.arc(x + 146, y + 34, 8, 0, 7); c.stroke(); }
 };
-const plain = (color) => (c, w, h) => { c.fillStyle = color; c.fillRect(0, 0, w, h); };
-const night = (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#5c5a9c'); g.addColorStop(1, '#b79ad6');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#fff6cf';
-  let seed = 11;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < w * h / 4500; i++) {
-    const x = rand() * w, y = rand() * h, r = 1.5 + rand() * 4;
-    c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-  }
-};
-
-const confetti = (c, w, h) => {
-  c.fillStyle = '#f4f8ff'; c.fillRect(0, 0, w, h);
-  const colors = ['#cd2027', '#139b49', '#33459d'];
-  for (let row = 0, y = 0; y < h + 40; y += 36, row++) {
-    for (let i = 0, x = row % 2 ? 36 : 0; x < w + 40; x += 72, i++) { c.fillStyle = colors[(i + row) % 3]; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); }
-  }
-};
-/** Các vạch bo tròn xanh và vàng, lấy ý từ quả cầu trong logo EIU. */
+/** Các vạch bo tròn lấy ý từ quả cầu trong logo EIU. */
 const globeBars = (c, w, h) => {
-  c.fillStyle = '#fbf5e9'; c.fillRect(0, 0, w, h);
   const bars = [120, 54, 86, 150, 40, 104];
-  for (let row = 0, y = 8; y < h; y += 26, row++) {
-    for (let i = row, x = -((row * 67) % 130); x < w; i++) {
-      const len = bars[i % bars.length];
-      c.fillStyle = (i + row) % 2 ? NAVY : GOLD;
-      c.beginPath(); c.roundRect(x, y, len, 14, 7); c.fill();
-      x += len + 14;
-    }
+  c.globalAlpha = .22;
+  for (let row = 0, y = 8; y < h; y += 34, row++) for (let i = row, x = -((row * 67) % 130); x < w; i++) {
+    const len = bars[i % bars.length];
+    c.fillStyle = (i + row) % 2 ? NAVY : GOLD;
+    c.beginPath(); c.roundRect(x, y, len, 16, 8); c.fill();
+    x += len + 18;
   }
-};
-const blueprint = (c, w, h) => {
-  c.fillStyle = '#33459d'; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#fff';
-  for (let i = 0; i * 20 < Math.max(w, h); i++) {
-    c.globalAlpha = i % 5 ? .13 : .38;
-    c.fillRect(i * 20, 0, 2, h); c.fillRect(0, i * 20, w, 2);
-  }
-  c.globalAlpha = 1;
 };
 
-// decor: hai hình đầu là [sticker, ảnh thứ mấy, vị trí ngang, vị trí dọc theo khung ảnh, bề ngang, góc nghiêng].
-// Hình có 'f' đậu ở góc thẻ nhận diện: [sticker, 'f', bề ngang, góc nghiêng].
-// ring: màu viền thẻ nhận diện, mặc định theo màu chữ.
+const RED = ['#ff6a6e', '#cd2027'], GREEN = ['#4fd488', '#139b49'], BLUE = ['#7189ea', '#33459d'], SUN = ['#ffe98f', '#f5b52c'];
+const RGB = [RED, GREEN, BLUE];
+// bg: màu nền trên và dưới. letters: màu từng chữ FABLAB. items: hình đứng ở ba chỗ trong slots, null là để trống.
 export const FRAMES = [
-  { id: 'fablab', name: 'EIU FabLab', paint: confetti, ink: NAVY, plate: '#fff', ring: '#139b49', radius: 28, decor: [['robot', 0, .97, .96, 104, 8], ['gear', 'last', .04, .03, 100, 0], ['printer', 'f', 88, 6]] },
-  { id: 'eiu', name: 'EIU', paint: globeBars, ink: '#fff', plate: NAVY, ring: GOLD, radius: 28, decor: [['gradcap', 0, .95, .97, 132, 10], ['star', 'last', .04, .03, 92, -10], ['mochi', 'f', 86, 6]] },
-  { id: 'maker', name: 'Xưởng chế tạo', paint: blueprint, ink: '#fff', ring: '#ffd45e', radius: 14, decor: [['drone', 0, .92, .97, 142, -8], ['goggles', 'last', .08, .02, 142, -10], ['robot', 'f', 88, 6]] },
-  { id: 'milk', name: 'Sữa dâu', paint: dots(64, 9, '#ffd6e0', '#fff'), ink: '#c23a5c', radius: 28, decor: [['strawberry', 0, .98, .98, 92, 14], ['bow', 'last', .04, .02, 130, -14], ['robot', 'f', 88, 8]] },
-  { id: 'butter', name: 'Caro bơ', paint: gingham(30, '#fffaf0', '#ffd970'), ink: '#8a5a1c', radius: 18, decor: [['chick', 0, .97, .95, 104, 8], ['daisy', 'last', .03, .04, 92, 0], ['gear', 'f', 86, 0]] },
-  { id: 'matcha', name: 'Matcha', paint: gingham(24, '#f6fbef', '#a9d6a0'), ink: '#3f6e45', radius: 28, decor: [['gear', 0, .97, .97, 96, 6], ['tulip', 'last', .03, .06, 78, -12], ['frog', 'f', 92, 0]] },
-  { id: 'sky', name: 'Trên mây', paint: dots(110, 14, '#bfe0f6', '#e9f5fd'), ink: '#2f6c99', radius: 40, decor: [['drone', 0, .92, .99, 142, -6], ['rainbow', 'last', .07, .02, 140, -8], ['cloud', 'f', 104, 0]] },
-  { id: 'bear', name: 'Tiệm bánh gấu', paint: checks(40, '#f3dcc4', '#ecd0b2'), ink: '#7a4b2c', radius: 34, decor: [['bungeo', 0, .92, .98, 138, -6], ['bear', 'last', .05, .03, 112, -10], ['printer', 'f', 86, 6]] },
-  { id: 'cherry', name: 'Cherry', paint: checks(30, '#fff', '#f8596f'), ink: '#fff', plate: '#e0465e', radius: 10, decor: [['cherry', 0, .97, .95, 104, 10], ['bow', 'last', .04, .02, 124, -12], ['robot', 'f', 86, 6]] },
-  { id: 'night', name: 'Đêm sao', paint: night, ink: '#fff6cf', ring: '#ffd45e', radius: 28, decor: [['star', 0, .97, .97, 98, 14], ['drone', 'last', .07, .02, 138, -8], ['mochi', 'f', 88, 6]] },
-  { id: 'white', name: 'Trắng tinh', paint: plain('#fff'), ink: NAVY, radius: 0, decor: [] },
-  { id: 'black', name: 'Đen cổ điển', paint: plain('#1d191b'), ink: '#fff', ring: GOLD, radius: 0, decor: [] },
+  { id: 'fablab', name: 'Xưởng FabLab', bg: ['#86dccb', '#e4faf5'], pattern: squares, border: '#12b5a5', ink: NAVY, letters: RGB, items: ['drone', 'printer', 'mbot'], bubble: ['CHẾ TẠO THÔI!', '#ffd447', NAVY] },
+  { id: 'drone', name: 'Drone', bg: ['#74c0f4', '#e4f5ff'], pattern: puffs, border: '#2b78cc', ink: NAVY, letters: RGB, items: ['drone', 'controller', 'droneball'], bubble: ['BAY NÀO!', '#ff6f9c', '#fff'] },
+  { id: 'print', name: 'In 3D', bg: ['#ffb3c8', '#fff0f4'], pattern: layers, border: '#ea5580', ink: '#a3264d', letters: RGB, items: ['spool', 'robot', 'printer'], bubble: ['IN 3D NÈ!', '#ffd447', NAVY] },
+  { id: 'mbot', name: 'mBot', bg: ['#ffd56b', '#fff6da'], pattern: circuit, border: '#ee981b', ink: '#7a4708', letters: RGB, items: ['board', 'robot', 'mbot'], bubble: ['CHẠY THÔI!', '#33459d', '#fff'] },
+  { id: 'eiu', name: 'EIU', bg: ['#fdf8ee', '#f4e8cf'], pattern: globeBars, border: NAVY, ink: NAVY, letters: [SUN, ['#ffffff', '#dfe8f2']], items: ['gradcap', null, 'robot'], bubble: ['EIU XIN CHÀO!', '#f5c451', NAVY] },
+  { id: 'white', name: 'Trắng tối giản', bg: ['#fff', '#fff'], ink: NAVY, letters: RGB, items: ['logo', 'logo-eiu', 'logo'], itemScale: .72 },
+  { id: 'black', name: 'Đen tối giản', bg: ['#1d191b', '#1d191b'], ink: '#fff', ring: GOLD, letters: RGB, items: ['logo', 'logo-eiu', 'logo'], itemScale: .72 },
 ];
 
 export const getFrame = (id) => FRAMES.find((f) => f.id === id) ?? FRAMES[0];
@@ -135,9 +95,9 @@ function cover(c, img, r) {
 }
 
 /** Câu dài thì ngắt làm hai dòng gần bằng nhau, chỉ ngắt ở dấu cách. */
-export function twoLines(text) {
+export function twoLines(text, max = 14) {
   const words = text.trim().split(/\s+/);
-  if (text.length <= 14 || words.length < 2) return [text];
+  if (text.length <= max || words.length < 2) return [text];
   const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
   return cuts.reduce((a, b) => (Math.max(b[0].length, b[1].length) < Math.max(a[0].length, a[1].length) ? b : a));
 }
@@ -168,27 +128,99 @@ export async function drawBrand(c, { x, y, k }, ring) {
   c.restore();
 }
 
-const MARKS = [{ w: 128, h: 50, pad: 11 }, { w: 80, h: 92, pad: 7 }];
-/** Vị trí các logo cứng trên từng ảnh. */
-export const markBoxes = (layout) => layout.photos.flatMap((r, i) => layout.marks[i].map((corner, brand) => {
-  const w = MARKS[brand].w * layout.markSize, h = MARKS[brand].h * layout.markSize, gap = 14;
-  return { photo: i, brand, corner, w, h, x: corner[1] === 'l' ? r.x + gap : r.x + r.w - gap - w, y: corner[0] === 't' ? r.y + gap : r.y + r.h - gap - h };
-}));
+function withShadow(c, size, draw) {
+  const k = c.getTransform().a; // bóng đổ không tự co giãn theo khung vẽ
+  c.save();
+  c.shadowColor = '#0b2f4a59'; c.shadowBlur = size * k; c.shadowOffsetY = size * .45 * k;
+  draw();
+  c.restore();
+}
 
-/** Lớp nhận diện cố định: thẻ ở chân dải và logo ở góc từng ảnh. Luôn vẽ sau cùng nên sticker của người dùng không che được. */
-export async function drawMarks(c, layout, frame) {
-  const perched = frame.decor.find((d) => d[1] === 'f');
-  const [logos, pal] = await Promise.all([loadBrand(), perched && loadSticker(perched[0])]);
-  const { brand } = layout;
-  await drawBrand(c, brand, frame.ring ?? frame.ink);
-  if (pal) drawCentered(c, pal, brand.x + (BRAND.w + 20) * brand.k, brand.y + 100 * brand.k, perched[2] * brand.k, perched[3]);
-  c.imageSmoothingQuality = 'high';
-  for (const m of markBoxes(layout)) {
-    const img = logos[m.brand], pad = MARKS[m.brand].pad * layout.markSize;
-    const k = Math.min((m.w - pad * 2) / img.width, (m.h - pad * 2) / img.height), w = img.width * k, h = img.height * k;
-    c.fillStyle = '#fff'; rounded(c, m, 16 * layout.markSize); c.fill();
-    c.drawImage(img, m.x + (m.w - w) / 2, m.y + (m.h - h) / 2, w, h);
+/** Chữ FABLAB nổi khối, nhiều màu. */
+function drawTitle(c, { x, y, w }, letters) {
+  const word = [...'FABLAB'];
+  c.save();
+  c.font = '700 300px Dongle'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  const sizes = word.map((l) => c.measureText(l).width + 16), total = sizes.reduce((a, b) => a + b);
+  const cap = c.measureText('F').actualBoundingBoxAscent, k = w / (total + 70);
+  c.translate(x, y); c.scale(k, k);
+  let at = -total / 2;
+  const spots = word.map((l, i) => { const cx = at + sizes[i] / 2, t = cx / (total / 2); at += sizes[i]; return { l, cx, cy: cap / 2 + t * t * 26 - 10, rot: t * .1 + (i % 2 ? .025 : -.025) }; });
+  const each = (fn) => spots.forEach((s, i) => { c.save(); c.translate(s.cx, s.cy); c.rotate(s.rot); fn(s.l, i); c.restore(); });
+  const outline = (color, width, dy) => { c.strokeStyle = color; c.lineWidth = width; each((l) => c.strokeText(l, 0, dy)); };
+  withShadow(c, 16 / k * w / 450, () => outline('#fff', 74, 8));
+  outline('#fff', 74, 0);
+  for (let d = 16; d >= 0; d -= 4) outline(NAVY, 46, d);
+  each((l, i) => {
+    const [a, b] = letters[i % letters.length], g = c.createLinearGradient(0, -cap, 0, 0);
+    g.addColorStop(0, a); g.addColorStop(.75, b);
+    c.fillStyle = g; c.strokeStyle = g; c.lineWidth = 12;
+    c.strokeText(l, 0, 0); c.fillText(l, 0, 0);
+  });
+  c.restore();
+}
+
+function drawBubble(c, [x, y, k, rot], [text, fill, ink]) {
+  c.save();
+  c.translate(x, y); c.rotate(rot * Math.PI / 180); c.scale(k, k);
+  const lines = twoLines(text, 9);
+  c.font = '700 50px Dongle'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 40, h = lines.length * 34 + 28;
+  const shape = () => { c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 20); c.moveTo(-18, h / 2 - 4); c.lineTo(-22, h / 2 + 20); c.lineTo(14, h / 2 - 4); c.closePath(); };
+  c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.lineWidth = 12;
+  withShadow(c, 9, () => { shape(); c.stroke(); });
+  c.fillStyle = fill; shape(); c.fill();
+  c.fillStyle = ink;
+  lines.forEach((l, i) => c.fillText(l, 0, -h / 2 + 41 + i * 34));
+  c.restore();
+}
+
+function drawGround(c, layout) {
+  c.fillStyle = '#fff';
+  const y = layout.ground, bumps = [46, 64, 40, 72, 52, 60];
+  c.fillRect(0, y + 20, layout.w, layout.h);
+  for (let i = 0, x = 0; x < layout.w + 60; i++) { const r = bumps[i % bumps.length]; c.beginPath(); c.arc(x, y + 34, r, 0, 7); c.fill(); x += r * 1.25; }
+}
+
+function drawSparkles(c, w, h) {
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  c.fillStyle = '#fff';
+  for (let i = 0; i < w / 60; i++) {
+    const x = rand() * w, y = rand() * 230, r = 7 + rand() * 9;
+    c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill();
   }
+}
+
+/** Viền dày quanh ảnh, có vệt sáng chéo như kính. */
+function drawBorder(c, r, b, color) {
+  const outer = { x: r.x - b, y: r.y - b, w: r.w + b * 2, h: r.h + b * 2 };
+  c.save();
+  rounded(c, outer, 26); c.fillStyle = color; c.fill(); c.clip();
+  c.fillStyle = '#fff'; c.globalAlpha = .28;
+  for (const [at, w] of [[.2, 46], [.34, 16], [.86, 60], [1.06, 18]]) {
+    const x = outer.x + outer.w * at;
+    c.beginPath(); c.moveTo(x, outer.y); c.lineTo(x + w, outer.y); c.lineTo(x + w - outer.h * .6, outer.y + outer.h); c.lineTo(x - outer.h * .6, outer.y + outer.h); c.fill();
+  }
+  c.restore();
+}
+
+/** Lớp nhận diện cố định: chữ FABLAB, hình FabLab và thẻ logo. Luôn vẽ sau cùng nên sticker của người dùng không che được. */
+export async function drawMarks(c, layout, frame) {
+  const [items] = await Promise.all([
+    Promise.all(frame.items.map((id) => id && loadSticker(id))), loadBrand(),
+    document.fonts.load('700 50px Dongle', `FABLAB${frame.bubble?.[0] ?? ''}`).catch(() => {}),
+  ]);
+  c.imageSmoothingQuality = 'high';
+  drawTitle(c, layout.title, frame.letters);
+  await drawBrand(c, layout.brand, frame.ring ?? frame.border ?? frame.ink);
+  items.forEach((img, i) => {
+    if (!img) return;
+    const [x, y, size, rot] = layout.slots[i], logo = frame.items[i].startsWith('logo');
+    const w = size * (frame.itemScale ?? 1) * Math.min(1, img.width / img.height * (logo ? 1 : 1.08));
+    withShadow(c, 9, () => drawCentered(c, img, x, y, w, logo ? 0 : rot));
+  });
+  if (frame.bubble) drawBubble(c, layout.bubble, frame.bubble);
 }
 
 /**
@@ -196,7 +228,6 @@ export async function drawMarks(c, layout, frame) {
  * @param stickers [{img, x, y, w, rot, flip}] theo đơn vị của layout
  */
 export async function composeStrip({ layout, frame, photos, caption, date, stickers = [], scale = 1, canvas = document.createElement('canvas') }) {
-  const decor = await Promise.all(frame.decor.filter((d) => d[1] !== 'f').map(async (d) => [await loadSticker(d[0]), ...d.slice(1)]));
   await Promise.all([
     document.fonts.load('700 100px Dongle', caption || 'a'),
     document.fonts.load('400 30px "Gowun Dodum"', date || '0'),
@@ -207,42 +238,40 @@ export async function composeStrip({ layout, frame, photos, caption, date, stick
   const c = canvas.getContext('2d');
   c.setTransform(scale, 0, 0, scale, 0, 0);
   c.imageSmoothingQuality = 'high';
-  frame.paint(c, layout.w, layout.h);
+  const sky = c.createLinearGradient(0, 0, 0, layout.h);
+  frame.bg.forEach((color, i) => sky.addColorStop(i, color));
+  c.fillStyle = sky; c.fillRect(0, 0, layout.w, layout.h);
+  if (frame.pattern) {
+    c.save(); c.fillStyle = '#fff'; frame.pattern(c, layout.w, layout.h); c.restore();
+    drawGround(c, layout);
+    drawSparkles(c, layout.w, layout.h);
+  }
 
   layout.photos.forEach((r, i) => {
+    if (frame.border) drawBorder(c, r, layout.border, frame.border);
     c.save();
-    rounded(c, r, frame.radius);
+    rounded(c, r, frame.border ? 16 : 6);
     c.clip();
+    c.fillStyle = '#fff'; c.fillRect(r.x, r.y, r.w, r.h);
     if (photos[i]) cover(c, photos[i], r);
-    else { c.fillStyle = '#fff'; c.globalAlpha = .75; c.fillRect(r.x, r.y, r.w, r.h); }
+    else { c.fillStyle = '#0d406914'; c.fillRect(r.x, r.y, r.w, r.h); }
     c.restore();
   });
 
-  if (frame.plate) {
-    c.fillStyle = frame.plate;
-    rounded(c, layout.plate, 28);
-    c.fill();
-  }
   const { text } = layout;
   c.fillStyle = frame.ink;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const lines = layout.id === 'grid4' ? twoLines(caption) : [caption];
-  let size = 98;
+  let size = 94;
   do { c.font = `700 ${size}px Dongle`; size -= 4; } while (size > 36 && lines.some((l) => c.measureText(l).width > text.room));
   const step = size * .72, y = text.y + (date ? 0 : 16);
   lines.forEach((l, i) => c.fillText(l, text.x, y + (i - (lines.length - 1) / 2) * step));
   if (date) {
     c.font = '400 25px "Gowun Dodum"';
-    c.fillText(date, text.x, text.y + (layout.id === 'grid4' ? 80 : 53));
+    c.fillText(date, text.x, text.y + (layout.id === 'grid4' ? 76 : 50));
   }
 
-  for (const [img, at, ...d] of decor) {
-    // Tấm 2x2 thì dời hình trang trí ra mép ngoài thay vì dồn vào giữa.
-    const spot = layout.id === 'grid4' ? { 0: 1, last: 2 }[at] : { 0: 0, last: layout.photos.length - 1 }[at];
-    const box = layout.photos[spot], [nx, ny, w, rot] = d;
-    drawCentered(c, img, box.x + box.w * nx, box.y + box.h * ny, w, rot);
-  }
   for (const s of stickers) drawCentered(c, s.img, s.x, s.y, s.w, s.rot, s.flip);
   await drawMarks(c, layout, frame);
   return canvas;
