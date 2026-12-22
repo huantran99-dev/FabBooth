@@ -1,0 +1,15 @@
+# Cấu hình đăng FabBooth lên Render (https://render.com)
+services:
+  - type: web
+    name: fabbooth
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: SHARE_HOURS
+        value: "1"

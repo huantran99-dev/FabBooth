@@ -1,0 +1,8 @@
+body { margin: 0; color: #0d4069; font: 16px/1.55 "Gowun Dodum", sans-serif; background: #f5f8ff; }
+main { max-width: 460px; margin: auto; padding: 28px 20px 40px; text-align: center; }
+h1 { font: 700 56px/.8 "Dongle", sans-serif; margin: 0 0 18px; }
+img { max-width: 100%; max-height: 74vh; box-shadow: 0 12px 30px -10px #0d406966; }
+a { display: block; margin: 24px 0 12px; padding: 14px 24px 8px; border-radius: 99px; background: #33459d; color: #fff; font: 700 32px/1 "Dongle", sans-serif; text-decoration: none; }
+p { color: #47677f; font-size: 15px; }
+footer { margin-top: 28px; }
+footer img { width: 84px; box-shadow: none; }

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FabBooth | EIU FabLab</title>
+<meta name="description" content="Photobooth phong cách Hàn Quốc. Giơ ngón cái để chụp, dán sticker, in và nhận ảnh qua QR.">
+<meta name="theme-color" content="#33459d">
+<meta name="author" content="EIU FabLab">
+<link rel="icon" href="/brand/icon.png" type="image/png">
+<link rel="stylesheet" href="/vendor/dongle/700.css">
+<link rel="stylesheet" href="/vendor/gowun-dodum/400.css">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body data-screen="start">
+
+<header class="top">
+  <button class="logo" id="home" type="button" aria-label="FabBooth, về trang đầu">
+    <img src="/brand/icon.png" alt="" width="44" height="44"><span>FabBooth</span><span class="ko">EIU FabLab</span>
+  </button>
+  <button class="chip" id="sound" type="button" aria-pressed="true">Âm thanh: bật</button>
+</header>
+
+<main>
+  <!-- Màn 1: chọn kiểu dải -->
+  <section class="screen start" id="screen-start" aria-labelledby="start-title">
+    <form class="setup" id="setup">
+      <h1 id="start-title">Hôm nay mình<br>chụp kiểu gì?</h1>
+      <p class="lede">Chọn kiểu dải, vào buồng, rồi giơ ngón cái <span id="hold-seconds">3</span> giây. Máy sẽ đếm ngược và chụp cho bạn.</p>
+      <fieldset class="layouts"><legend>Kiểu dải ảnh</legend>
+        <label><input type="radio" name="layout" value="strip4" checked><span class="mini mini-4" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Dải 4 ảnh</b></label>
+        <label><input type="radio" name="layout" value="strip3"><span class="mini mini-3" aria-hidden="true"><i></i><i></i><i></i></span><b>Dải 3 ảnh</b></label>
+        <label><input type="radio" name="layout" value="grid4"><span class="mini mini-g" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Tấm 4 ảnh</b></label>
+      </fieldset>
+      <fieldset class="seg"><legend>Đếm ngược</legend>
+        <label><input type="radio" name="seconds" value="3" checked><span>3 giây</span></label>
+        <label><input type="radio" name="seconds" value="5"><span>5 giây</span></label>
+        <label><input type="radio" name="seconds" value="10"><span>10 giây</span></label>
+      </fieldset>
+      <label class="switch"><input type="checkbox" name="series"><span class="track" aria-hidden="true"></span><span>Giơ tay một lần, chụp liền cả dải</span></label>
+      <button class="btn big" type="submit">Vào buồng chụp</button>
+      <p class="fine">Trình duyệt sẽ hỏi quyền dùng camera. Ảnh được xử lý ngay trên thiết bị của bạn và chỉ gửi lên máy chủ khi bạn chọn nhận qua mã QR.</p>
+    </form>
+    <div class="hero" aria-hidden="true"><div class="awning"></div><div class="hero-window"><div class="sign"><img src="/brand/eiu-fablab.png" alt=""></div><canvas id="hero-strip"></canvas></div></div>
+  </section>
+
+  <!-- Màn 2: buồng chụp -->
+  <section class="screen booth" id="screen-booth" aria-label="Buồng chụp" hidden>
+    <ol class="slots" id="slots" aria-label="Ảnh đã chụp"></ol>
+    <div class="stage-col">
+      <div class="stage" id="stage">
+        <div class="awning" aria-hidden="true"></div>
+        <div class="view" id="view">
+          <canvas id="live" aria-label="Hình từ camera"></canvas>
+          <div class="hand-ring" id="hand-ring" hidden aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="bar" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></div>
+          <div class="count" id="count" aria-hidden="true"></div>
+          <div class="flash" id="flash" aria-hidden="true"></div>
+          <div class="notice" id="camera-notice" hidden><p></p><button class="btn" type="button" id="camera-retry">Thử lại</button></div>
+        </div>
+      </div>
+      <div class="console">
+        <svg class="mascot" id="mascot" viewBox="0 0 220 190" aria-hidden="true">
+          <g stroke="#5b3836" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="#fff">
+            <g class="ears"><path d="M62 74C40 46 40 8 60 8 80 8 88 40 88 64ZM138 74C160 46 160 8 140 8 120 8 112 40 112 64Z"/><path fill="#ffc2cf" stroke="none" d="M66 58C56 42 54 24 62 22 72 22 76 44 77 58ZM134 58C144 42 146 24 138 22 128 22 124 44 123 58Z"/></g>
+            <path d="M100 54C158 54 188 96 186 134 184 170 150 180 100 180 50 180 16 170 14 134 12 96 42 54 100 54Z"/>
+            <g class="cheeks" fill="#ffb0c0" stroke="none"><ellipse cx="48" cy="136" rx="13" ry="8.5"/><ellipse cx="146" cy="136" rx="13" ry="8.5"/></g>
+            <g class="eyes-open" fill="#5b3836" stroke="none"><ellipse cx="66" cy="118" rx="7" ry="8.5"/><ellipse cx="130" cy="118" rx="7" ry="8.5"/></g>
+            <path class="eyes-happy" fill="none" d="M54 121q12-15 24 0M118 121q12-15 24 0"/>
+            <path fill="none" stroke-width="4" d="M86 130q6 9 12 0q6 9 12 0"/>
+            <g class="thumb"><path d="M166 146C160 132 172 124 180 124L182 106C184 94 198 96 198 108V124C210 124 214 132 210 142 210 156 200 162 188 162 176 162 170 156 166 146Z"/></g>
+          </g>
+        </svg>
+        <p class="status" id="status" role="status"></p>
+        <button class="shutter" id="shutter" type="button" aria-label="Chụp"><span></span></button>
+        <button class="btn" id="to-decorate" type="button" hidden>Trang trí ảnh</button>
+      </div>
+    </div>
+    <aside class="panel" aria-label="Chỉnh hình">
+      <label class="select" id="camera-pick" hidden>Camera <select></select></label>
+      <div class="controls" id="booth-controls"></div>
+    </aside>
+  </section>
+
+  <!-- Màn 3: trang trí -->
+  <section class="screen decorate" id="screen-decorate" aria-label="Trang trí" hidden>
+    <div class="desk">
+      <div class="desk-tools">
+        <button class="chip" id="back-booth" type="button">Chụp lại</button>
+        <span class="spacer"></span>
+        <button class="chip" id="undo" type="button" disabled>Hoàn tác</button>
+        <button class="chip square" id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+        <button class="chip square" id="zoom-in" type="button" aria-label="Phóng to">+</button>
+      </div>
+      <div class="scroller" id="scroller"><div class="board" id="board"><canvas id="board-canvas" aria-label="Dải ảnh của bạn"></canvas><div class="layer" id="layer"></div></div></div>
+    </div>
+    <aside class="panel">
+      <div class="tabs" id="tabs">
+        <button type="button" data-tab="sticker" aria-pressed="true">Sticker</button>
+        <button type="button" data-tab="frame" aria-pressed="false">Khung</button>
+        <button type="button" data-tab="text" aria-pressed="false">Chữ</button>
+        <button type="button" data-tab="photo" aria-pressed="false">Ảnh</button>
+      </div>
+      <div class="tab-body" data-body="sticker" id="sticker-list"></div>
+      <div class="tab-body" data-body="frame" hidden>
+        <div class="frames" id="frame-list"></div>
+        <label class="field">Dòng chữ dưới dải<input id="caption" maxlength="24" autocomplete="off"></label>
+        <label class="switch"><input type="checkbox" id="show-date" checked><span class="track" aria-hidden="true"></span><span>In ngày chụp</span></label>
+      </div>
+      <div class="tab-body" data-body="text" hidden>
+        <form id="text-form"><label class="field">Chữ của bạn<input id="text-input" maxlength="24" autocomplete="off" placeholder="Viết gì đó thật cưng"></label>
+          <fieldset class="colors" id="text-colors"><legend>Màu chữ</legend></fieldset>
+          <button class="btn" type="submit">Dán chữ</button></form>
+        <h2>Có sẵn cho bạn</h2><div class="presets" id="text-presets"></div>
+      </div>
+      <div class="tab-body" data-body="photo" id="photo-controls" hidden></div>
+      <button class="btn big finish-btn" id="to-finish" type="button">Xong, lấy ảnh</button>
+    </aside>
+  </section>
+
+  <!-- Màn 4: nhận ảnh -->
+  <section class="screen finish" id="screen-finish" aria-labelledby="finish-title" hidden>
+    <div class="printer"><div class="slot" aria-hidden="true"></div><div class="paper"><img id="result" alt="Dải ảnh hoàn chỉnh của bạn"></div></div>
+    <div class="take">
+      <h1 id="finish-title">Ra lò rồi!</h1>
+      <p class="lede">Mang dải ảnh về nhà theo cách bạn thích.</p>
+      <div class="take-actions">
+        <button class="btn big" id="native-share" type="button" hidden>Lưu hoặc gửi ảnh</button>
+        <button class="btn big" id="share" type="button">Nhận qua mã QR</button>
+        <button class="btn soft" id="save-png" type="button">Tải PNG (nét nhất)</button>
+        <button class="btn soft" id="save-jpg" type="button">Tải JPG (nhẹ)</button>
+      </div>
+      <div class="print-box">
+        <fieldset class="seg"><legend>Khổ giấy in</legend>
+          <label><input type="radio" name="paper" value="photo" checked><span>Giấy ảnh 10 × 15</span></label>
+          <label><input type="radio" name="paper" value="a4"><span>Giấy A4</span></label>
+        </fieldset>
+        <button class="btn soft" id="print" type="button">In ảnh</button>
+        <p class="fine" id="print-note"></p>
+      </div>
+      <p class="take-links"><button class="link" id="back-decorate" type="button">Trang trí tiếp</button><button class="link" id="again" type="button">Chụp dải mới</button></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">© 2026 EIU FabLab. Bảo lưu mọi quyền.</footer>
+
+<dialog id="qr-dialog" aria-labelledby="qr-title">
+  <h2 id="qr-title">Quét để nhận ảnh</h2>
+  <div class="qr" id="qr"></div>
+  <p id="qr-note"></p>
+  <p class="url" id="qr-url"></p>
+  <button class="btn" type="button" id="qr-close">Đóng</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<div id="print-area" aria-hidden="true"></div>
+</body>
+</html>
