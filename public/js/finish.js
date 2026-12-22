@@ -64,7 +64,7 @@ async function share() {
     if (!shared) {
       const res = await fetch('/api/share', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: file });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 429) return toast(data.error);
+      if (res.status === 429) return toast(data.error || 'Có quá nhiều ảnh gửi từ mạng này. Bạn chờ một phút rồi thử lại nhé.');
       if (!res.ok) throw new Error(data.error);
       shared = data;
     }
@@ -72,8 +72,10 @@ async function share() {
     qr.setAttribute('role', 'img');
     qr.setAttribute('aria-label', 'Mã QR để tải ảnh');
     $('#qr').replaceChildren(qr);
-    $('#qr-note').textContent = shared.public
+    $('#qr-note').textContent = shared.temporary
       ? 'Mở camera điện thoại để quét. Ảnh chỉ được giữ tạm, bạn tải về ngay nhé.'
+      : shared.public
+      ? `Mở camera điện thoại để quét. Ảnh được giữ trong ${shared.hours} giờ.`
       : shared.reachable
       ? `Điện thoại cần dùng chung Wi-Fi với máy này. Ảnh được giữ trong ${shared.hours} giờ.`
       : 'Máy này chưa vào mạng nào nên điện thoại chưa mở được. Hãy kết nối Wi-Fi rồi tạo lại mã.';

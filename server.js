@@ -8,7 +8,7 @@ import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { exec } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import QRCode from 'qrcode';
+import { CSP, isJpg, photoPage, qrSvg, sameHost } from './lib/photo.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 4848;
@@ -34,18 +34,6 @@ const TYPES = {
   '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json',
 };
-
-// Chỉ cho trang gọi tới chính máy này và nơi chứa mô hình nhận diện tay.
-// Nhờ vậy ảnh và số liệu sử dụng không bị thư viện bên thứ ba gửi ra ngoài.
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "media-src 'self' blob:",
-  "connect-src 'self' https://storage.googleapis.com/mediapipe-models/",
-  "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'",
-].join('; ');
 
 /** Chọn địa chỉ mạng nội bộ mà điện thoại cùng Wi-Fi truy cập được. */
 export function pickLanAddress(interfaces = os.networkInterfaces()) {
@@ -144,13 +132,10 @@ function tooMany(req) {
 async function handleShare(req, res, port) {
   // Chỉ máy đang chạy booth được gửi ảnh lên (trừ khi chạy công khai).
   if (!PUBLIC_URL && !isLoopback(req)) return sendJson(res, 403, { error: 'Chỉ máy chụp mới gửi ảnh được.' });
-  const origin = req.headers.origin;
-  if (origin && (!URL.canParse(origin) || new URL(origin).host !== req.headers.host)) {
-    return sendJson(res, 403, { error: 'Nguồn không hợp lệ.' });
-  }
+  if (!sameHost(req.headers.origin, req.headers.host)) return sendJson(res, 403, { error: 'Nguồn không hợp lệ.' });
   if (tooMany(req)) return sendJson(res, 429, { error: 'Có quá nhiều ảnh gửi từ mạng này. Bạn chờ vài phút rồi thử lại nhé.' });
   const body = await readBody(req, MAX_UPLOAD);
-  if (body.length < 4 || body[0] !== 0xff || body[1] !== 0xd8) return sendJson(res, 415, { error: 'Chỉ nhận ảnh JPG.' });
+  if (!isJpg(body)) return sendJson(res, 415, { error: 'Chỉ nhận ảnh JPG.' });
 
   const lan = pickLanAddress();
   const base = PUBLIC_URL || `http://${lan || 'localhost'}:${port}`;
@@ -159,21 +144,10 @@ async function handleShare(req, res, port) {
   await makeRoom(body.length);
   await writeFile(path.join(SHARE_DIR, `${id}.jpg`), body);
   const url = `${base}/p/${id}`;
-  const qr = await QRCode.toString(url, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#0d4069', light: '#ffffff' } });
-  sendJson(res, 201, { url, qr, hours: SHARE_HOURS, public: Boolean(PUBLIC_URL), reachable: Boolean(PUBLIC_URL || lan) });
+  sendJson(res, 201, { url, qr: await qrSvg(url), hours: SHARE_HOURS, public: Boolean(PUBLIC_URL), temporary: Boolean(PUBLIC_URL), reachable: Boolean(PUBLIC_URL || lan) });
 }
 
-const photoPage = (id) => `<!doctype html><html lang="vi"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Ảnh của bạn | FabBooth, EIU FabLab</title>
-<link rel="icon" href="/brand/icon.png">
-<link rel="stylesheet" href="/vendor/dongle/700.css"><link rel="stylesheet" href="/vendor/gowun-dodum/400.css">
-<link rel="stylesheet" href="/css/share.css">
-<main><h1>Ảnh của bạn đây!</h1>
-<img src="/p/${id}.jpg" alt="Dải ảnh photobooth của bạn">
-<a href="/p/${id}.jpg?tai=1" download="fabbooth.jpg">Tải ảnh về máy</a>
-<p>Trên iPhone, bạn có thể nhấn giữ ảnh rồi chọn Lưu vào Ảnh. ${PUBLIC_URL ? 'Ảnh chỉ được giữ tạm, bạn tải về ngay nhé.' : `Ảnh được xóa sau ${SHARE_HOURS} giờ.`}</p>
-<footer><img src="/brand/eiu-fablab.png" alt="EIU FabLab"><p>© 2026 EIU FabLab. Bảo lưu mọi quyền.</p></footer></main></html>`;
+const PHOTO_NOTE = PUBLIC_URL ? 'Ảnh chỉ được giữ tạm, bạn tải về ngay nhé.' : `Ảnh được xóa sau ${SHARE_HOURS} giờ.`;
 
 export function createServer() {
   const server = http.createServer(async (req, res) => {
@@ -197,7 +171,7 @@ export function createServer() {
         }
         const exists = await stat(file).catch(() => null);
         return exists
-          ? send(res, 200, photoPage(photo[1]), TYPES['.html'], { 'Content-Security-Policy': CSP, 'Referrer-Policy': 'no-referrer' })
+          ? send(res, 200, photoPage(photo[1], PHOTO_NOTE), TYPES['.html'], { 'Content-Security-Policy': CSP, 'Referrer-Policy': 'no-referrer' })
           : send(res, 404, 'Ảnh này đã hết hạn hoặc không tồn tại.');
       }
 
@@ -217,6 +191,9 @@ export function createServer() {
       sendJson(res, 500, { error: 'Máy chủ gặp lỗi.' });
     }
   });
+  // Render giữ kết nối lâu hơn mức 5 giây mặc định của Node. Node đóng trước thì khách gặp lỗi 502.
+  server.keepAliveTimeout = 120_000;
+  server.headersTimeout = 125_000;
   return server;
 }
 

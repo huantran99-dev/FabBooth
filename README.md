@@ -35,15 +35,31 @@ Kiểm thử: `npm test`
 
 ## Đăng lên mạng cho mọi người dùng
 
+Camera chỉ hoạt động trên địa chỉ HTTPS, cả hai nơi dưới đây đều có sẵn.
+
+### Netlify (nên dùng)
+
+Trang luôn mở được ngay, không có máy chủ nào phải chờ thức dậy.
+
+1. Đưa mã nguồn lên một kho GitHub.
+2. Trên [Netlify](https://app.netlify.com) chọn **Add new project > Import an existing project > GitHub**, rồi chọn kho đó.
+3. Giữ nguyên các ô cấu hình (`netlify.toml` đã khai báo sẵn) và bấm **Deploy**.
+
+Ảnh QR lưu trong Netlify Blobs 24 giờ rồi tự xóa (đổi bằng biến môi trường `SHARE_HOURS`). Mỗi mạng gửi được 20 ảnh mỗi phút (`rateLimit` trong `netlify/functions/share.js`), mỗi ảnh tối đa 4 MB.
+
+Gói miễn phí có 300 credit mỗi tháng, hết thì trang tạm dừng đến kỳ sau. Mỗi lần đăng bản mới tốn 15 credit, nên gom thay đổi lại rồi hãy đẩy lên nhánh `main`. Mỗi GB dữ liệu tải tốn 20 credit.
+
+### Render
+
 Dự án có sẵn `render.yaml` để đăng lên [Render](https://render.com):
 
 1. Đưa mã nguồn lên một kho GitHub.
 2. Trên Render chọn **New > Blueprint**, nối với kho đó rồi bấm **Apply**.
 3. Mở địa chỉ `https://….onrender.com` mà Render cấp.
 
-Camera chỉ hoạt động trên địa chỉ HTTPS, Render có sẵn. Gói miễn phí tự ngủ sau 15 phút không có ai truy cập, lần mở kế tiếp chờ khoảng một phút, và ảnh QR đang giữ sẽ mất khi máy chủ ngủ. Khi có ít nhất một trang FabBooth đang mở, trang tự gọi máy chủ 5 phút một lần (`KEEP_AWAKE_MS` trong `public/js/app.js`) nên máy chủ không ngủ giữa sự kiện. Máy đang mở trang thì đừng để vào chế độ ngủ.
+Gói miễn phí tự ngủ sau 15 phút không có ai truy cập, lần mở kế tiếp chờ khoảng một phút, và ảnh QR đang giữ sẽ mất khi máy chủ ngủ. Khi có ít nhất một trang FabBooth đang mở, trang tự gọi máy chủ 5 phút một lần (`KEEP_AWAKE_MS` trong `public/js/app.js`) nên máy chủ không ngủ giữa sự kiện. Máy đang mở trang thì đừng để vào chế độ ngủ.
 
-Khi chạy công khai, máy chủ giới hạn mỗi mạng gửi 60 ảnh trong 10 phút, mỗi ảnh tối đa 10 MB, giữ tổng cộng 300 MB và xóa ảnh sau 1 giờ. Đổi bằng `RATE_LIMIT`, `SHARE_MB`, `SHARE_HOURS`.
+Trên Render, máy chủ giới hạn mỗi mạng gửi 60 ảnh trong 10 phút, mỗi ảnh tối đa 10 MB, giữ tổng cộng 300 MB và xóa ảnh sau 1 giờ. Đổi bằng `RATE_LIMIT`, `SHARE_MB`, `SHARE_HOURS`.
 
 ## Bản quyền
 

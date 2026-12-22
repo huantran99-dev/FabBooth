@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "build": "node scripts/build.js",
+    "build:netlify": "npm run build && node scripts/netlify.js",
     "test": "node --test tests/"
   },
   "engines": {
@@ -16,6 +17,7 @@
     "@fontsource/dongle": "^5.3.1",
     "@fontsource/gowun-dodum": "^5.3.1",
     "@mediapipe/tasks-vision": "^1.5.0",
+    "@netlify/blobs": "^10.7.13",
     "qrcode": "^1.5.4"
   },
   "author": "EIU FabLab",

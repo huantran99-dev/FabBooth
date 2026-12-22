@@ -84,8 +84,14 @@ async function drawHero() {
 
 // Render gói Free cho máy chủ ngủ sau 15 phút không có ai truy cập và xóa luôn ảnh QR,
 // nên trang đang mở tự gọi máy chủ đều đặn. Mất mạng thì bỏ qua, lần sau gọi lại.
+// Trên Netlify không có /healthz (trang không bao giờ ngủ) nên gọi một lần rồi thôi.
 const KEEP_AWAKE_MS = 5 * 60_000;
-const keepAwake = () => { fetch('/healthz', { cache: 'no-store' }).catch(() => {}); };
+let sleepy = true;
+const keepAwake = async () => {
+  if (!sleepy) return;
+  const res = await fetch('/healthz', { cache: 'no-store' }).catch(() => null);
+  if (res?.status === 404) sleepy = false;
+};
 setInterval(keepAwake, KEEP_AWAKE_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
 

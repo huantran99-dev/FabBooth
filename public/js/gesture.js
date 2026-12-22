@@ -1,5 +1,6 @@
 // Nhận diện cử chỉ tay bằng MediaPipe, chạy hoàn toàn trong trình duyệt.
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+const WASM_URL = '/vendor/mediapipe/wasm/vision_wasm_internal.wasm';
 const MIN_SCORE = .5;
 
 /** Lấy mô hình từ bộ nhớ trình duyệt, lần đầu mới tải qua mạng. */
@@ -14,14 +15,25 @@ async function loadModel() {
   return new Uint8Array(await res.arrayBuffer());
 }
 
+/** Tải bản nén (4 MB thay vì 14 MB) rồi giải nén ngay trong trình duyệt. Không được thì dùng bản gốc. */
+async function loadWasm() {
+  try {
+    const res = await fetch(`${WASM_URL}.gz`);
+    if (!res.ok) return WASM_URL;
+    const plain = new Response(res.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+    return URL.createObjectURL(await plain.blob());
+  } catch { return WASM_URL; }
+}
+
 export async function createThumbDetector() {
-  const [{ GestureRecognizer }, model] = await Promise.all([
+  const [{ GestureRecognizer }, model, wasm] = await Promise.all([
     import('/vendor/mediapipe/vision_bundle.mjs'),
     loadModel(),
+    loadWasm(),
   ]);
   const files = {
     wasmLoaderPath: '/vendor/mediapipe/wasm/vision_wasm_internal.js',
-    wasmBinaryPath: '/vendor/mediapipe/wasm/vision_wasm_internal.wasm',
+    wasmBinaryPath: wasm,
   };
   const make = (delegate) => GestureRecognizer.createFromOptions(files, {
     baseOptions: { modelAssetBuffer: model.slice(), delegate },
@@ -29,6 +41,7 @@ export async function createThumbDetector() {
     numHands: 2,
   });
   const recognizer = await make('GPU').catch(() => make('CPU'));
+  if (wasm !== WASM_URL) URL.revokeObjectURL(wasm);
 
   let last = 0;
   return {
