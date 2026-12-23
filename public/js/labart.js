@@ -7,20 +7,30 @@ const DEFS = [
   lin('red', '#f4575c', '#b81a21'), lin('green', '#37c874', '#0f8340'), lin('gold', '#ffe07a', '#eda821'), lin('orange', '#ffb057', '#ee6c1f'),
   lin('tyre', '#4b5768', '#1b232e'), lin('steel', '#eef3f8', '#94a5b9'), lin('teal', '#25bfa8', '#0c7f76'), lin('navy', '#1d5a90', '#0c3355'),
 ].join('');
-const art = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 3}" height="${h * 3}"><defs>${DEFS}</defs><g stroke-linecap="round" stroke-linejoin="round" fill="none">${body}</g></svg>`;
+export const art = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 3}" height="${h * 3}"><defs>${DEFS}</defs><g stroke-linecap="round" stroke-linejoin="round" fill="none">${body}</g></svg>`;
 
-const box = (x, y, w, h, r, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
-const dot = (x, y, r, fill, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
-const oval = (x, y, rx, ry, fill, extra = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
-const line = (d, color, w, extra = '') => `<path d="${d}" stroke="${color}" stroke-width="${w}" ${extra}/>`;
-const gloss = (d, w = 7) => line(d, '#fff', w, 'opacity=".6"');
+export const box = (x, y, w, h, r, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
+export const dot = (x, y, r, fill, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
+export const oval = (x, y, rx, ry, fill, extra = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
+export const line = (d, color, w, extra = '') => `<path d="${d}" stroke="${color}" stroke-width="${w}" ${extra}/>`;
+export const gloss = (d, w = 7) => line(d, '#fff', w, 'opacity=".6"');
 /** Mặt cười phát sáng trên màn hình tối. */
 const face = (x, y, gap, r) => [-1, 1].map((s) => oval(x + s * gap, y, r, r * 1.3, '#7df0ff') + dot(x + s * gap + r * .35, y - r * .5, r * .34, '#fff')
   + oval(x + s * (gap + r * 1.55), y + r * 1.5, r * .62, r * .4, '#ff8fb0')).join('') + line(`M${x - r * .8} ${y + r * .95}q${r * .8} ${r * .9} ${r * 1.6} 0`, '#7df0ff', r * .36);
 const star = (x, y, r, fill) => `<path fill="${fill}" stroke="${fill}" stroke-width="${r * .3}" d="${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * .5 : r; return `${i ? 'L' : 'M'}${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d).toFixed(1)}`; }).join('')}Z"/>`;
-const mirror = (w, body) => body + `<g transform="translate(${w} 0) scale(-1 1)">${body}</g>`;
+export const mirror = (w, body) => body + `<g transform="translate(${w} 0) scale(-1 1)">${body}</g>`;
 
-const A = (id, name, w, h, body, mark) => ({ id, name, group: 'lab', w, h, svg: art(w, h, body), outline: true, mark });
+const A = (id, name, w, h, body, mark) => ({ id, name, group: 'lab', w, h, body, svg: art(w, h, body), outline: true, mark });
+
+/** Máy in 3D, print là món đồ đang in, đứng trên bàn in ở y = 196. */
+export const printer = (print) => `
+    ${box(78, 8, 84, 40, 12, 'url(#orange)')}${line('M96 12V44M112 12V44M128 12V44M144 12V44', '#c9500f', 3, 'opacity=".5"')}${box(68, 4, 16, 46, 8, 'url(#white)')}${box(156, 4, 16, 46, 8, 'url(#white)')}
+    ${box(44, 60, 152, 150, 8, '#e6f2ff')}${line('M60 196L150 80M96 196L186 80', '#fff', 10, 'opacity=".8"')}
+    ${box(26, 40, 188, 36, 16, 'url(#blue)')}${box(26, 48, 30, 170, 13, 'url(#blue)')}${box(184, 48, 30, 170, 13, 'url(#blue)')}
+    ${box(54, 100, 132, 12, 6, 'url(#steel)')}<path fill="#56667c" d="M106 126H134L126 146H114Z"/>${box(92, 84, 56, 46, 13, 'url(#red)')}${gloss('M103 96h14', 6)}
+    ${print}
+    ${box(58, 196, 124, 13, 6, 'url(#green)')}${box(16, 206, 208, 64, 22, 'url(#blue)')}${gloss('M36 219h22', 6)}
+    ${box(42, 220, 92, 38, 15, 'url(#dark)')}${face(88, 235, 17, 7)}`;
 
 export const LAB_ART = [
   A('robot', 'Robot FabLab', 268, 300, `
@@ -39,14 +49,7 @@ export const LAB_ART = [
     ${oval(58, 60, 52, 16, '#ffb3b5', 'fill-opacity=".8" stroke="#cd2027" stroke-width="8"')}${oval(262, 60, 52, 16, '#a8ecc4', 'fill-opacity=".8" stroke="#139b49" stroke-width="8"')}
     <path fill="url(#blue)" d="M160 62C206 62 232 88 230 116 228 148 200 162 160 162 120 162 92 148 90 116 88 88 114 62 160 62Z"/>${gloss('M112 88q10-12 26-15')}
     ${box(108, 98, 104, 50, 25, 'url(#dark)')}${face(160, 118, 21, 9)}`, [160, 81, 26]),
-  A('printer', 'Máy in 3D', 240, 280, `
-    ${box(78, 8, 84, 40, 12, 'url(#orange)')}${line('M96 12V44M112 12V44M128 12V44M144 12V44', '#c9500f', 3, 'opacity=".5"')}${box(68, 4, 16, 46, 8, 'url(#white)')}${box(156, 4, 16, 46, 8, 'url(#white)')}
-    ${box(44, 60, 152, 150, 8, '#e6f2ff')}${line('M60 196L150 80M96 196L186 80', '#fff', 10, 'opacity=".8"')}
-    ${box(26, 40, 188, 36, 16, 'url(#blue)')}${box(26, 48, 30, 170, 13, 'url(#blue)')}${box(184, 48, 30, 170, 13, 'url(#blue)')}
-    ${box(54, 100, 132, 12, 6, 'url(#steel)')}<path fill="#56667c" d="M106 126H134L126 146H114Z"/>${box(92, 84, 56, 46, 13, 'url(#red)')}${gloss('M103 96h14', 6)}
-    ${star(120, 174, 21, '#ffc93c')}${dot(114, 172, 2.6, '#5b3836')}${dot(126, 172, 2.6, '#5b3836')}${line('M116 178q4 4 8 0', '#5b3836', 2.4)}
-    ${box(58, 196, 124, 13, 6, 'url(#green)')}${box(16, 206, 208, 64, 22, 'url(#blue)')}${gloss('M36 219h22', 6)}
-    ${box(42, 220, 92, 38, 15, 'url(#dark)')}${face(88, 235, 17, 7)}`, [180, 239, 42]),
+  A('printer', 'Máy in 3D', 240, 280, printer(`${star(120, 174, 21, '#ffc93c')}${dot(114, 172, 2.6, '#5b3836')}${dot(126, 172, 2.6, '#5b3836')}${line('M116 178q4 4 8 0', '#5b3836', 2.4)}`), [180, 239, 42]),
   A('mbot', 'Xe mBot', 280, 230, `
     ${line('M216 92V22', '#8397ae', 7)}${box(216, 12, 58, 50, 9, '#fff', 'stroke="#1c76c6" stroke-width="5"')}
     ${mirror(270, box(10, 100, 52, 112, 22, 'url(#tyre)') + line('M12 124H58M12 146H58M12 168H58M12 190H58', '#0f151c', 4, 'opacity=".55"') + box(46, 128, 18, 56, 8, 'url(#gold)'))}

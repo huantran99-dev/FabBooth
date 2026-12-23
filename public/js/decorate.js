@@ -24,7 +24,7 @@ export function initDecorate({ onBack, onFinish }) {
   $('#sticker-list').append(...GROUPS.flatMap((g) => [
     el('h2', { textContent: g.name }),
     el('div', { className: 'stickers' }, ...STICKERS.filter((s) => s.group === g.id).map((s) => el('button', {
-      type: 'button', title: s.name, ariaLabel: `Dán ${s.name}`, onclick: () => add({ key: s.id, name: s.name }, s.group === 'wear' ? 250 : 170),
+      type: 'button', title: s.name, ariaLabel: `Dán ${s.name}`, onclick: () => add({ key: s.id, name: s.name }, s.size ?? (s.group === 'wear' ? 250 : 170)),
     }, el('img', { src: svgUrl(s), alt: '', draggable: false })))),
   ]));
 

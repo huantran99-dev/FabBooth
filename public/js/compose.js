@@ -58,11 +58,40 @@ const globeBars = (c, w, h) => {
   }
 };
 
+/** Rải hình đều khắp nền, lệch hàng và xoay mỗi hình một kiểu. */
+const scatter = (c, w, h, gap, draw) => {
+  for (let row = 0, y = 40; y < h + gap; y += gap * .8, row++) for (let i = 0, x = row % 2 ? 0 : gap / 2; x < w + gap; x += gap, i++) {
+    c.save(); c.translate(x + ((row * 37 + i * 53) % 40) - 20, y + ((row * 29 + i * 71) % 36) - 18); c.rotate((row * 2 + i) * .7); draw(row + i, row); c.restore();
+  }
+};
+/** Tuyết rơi: bông tuyết sáu cánh xen với hạt tuyết tròn. */
+const snow = (c, w, h) => {
+  c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = 5; c.globalAlpha = .75;
+  scatter(c, w, h, 96, (n) => {
+    if (n % 3) { c.beginPath(); c.arc(0, 0, n % 3 === 1 ? 9 : 5, 0, 7); c.fill(); return; }
+    for (let a = 0; a < 6; a++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 30); c.moveTo(-9, 27); c.lineTo(0, 18); c.lineTo(9, 27); c.stroke(); }
+  });
+};
+/** Hoa năm cánh xen với cánh hoa rơi. */
+const blossoms = (petal, light, core) => (c, w, h) => {
+  const leaf = (r) => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-r * .8, -r * .5, -r * .5, -r * 1.15, 0, -r); c.bezierCurveTo(r * .5, -r * 1.15, r * .8, -r * .5, 0, 0); c.fill(); };
+  scatter(c, w, h - 420, 116, (n, row) => { // chừa chỗ cho dòng chữ phía dưới
+    c.fillStyle = row % 2 ? petal : light;
+    if (n % 2) return leaf(22);
+    for (let a = 0; a < 5; a++) { c.rotate(Math.PI * .4); leaf(34); }
+    c.fillStyle = core; c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill();
+  });
+};
+
 const RED = ['#ff6a6e', '#cd2027'], GREEN = ['#4fd488', '#139b49'], BLUE = ['#7189ea', '#33459d'], SUN = ['#ffe98f', '#f5b52c'];
 const RGB = [RED, GREEN, BLUE];
 // bg: màu nền trên và dưới. letters: màu từng chữ FABLAB. items: hình đứng ở ba chỗ trong slots, null là để trống.
 export const FRAMES = [
   { id: 'fablab', name: 'Xưởng FabLab', bg: ['#86dccb', '#e4faf5'], pattern: squares, border: '#12b5a5', ink: NAVY, letters: RGB, items: ['drone', 'printer', 'mbot'], bubble: ['CHẾ TẠO THÔI!', '#ffd447', NAVY] },
+  { id: 'noel', name: 'Giáng sinh', bg: ['#1f8f58', '#e3f6e8'], pattern: snow, border: '#cd2027', ink: '#a01d26', letters: RGB, items: ['drone-noel', 'printer-noel', 'mbot-noel'], bubble: ['GIÁNG SINH AN LÀNH!', '#ffd447', NAVY] },
+  { id: 'noel-dem', name: 'Đêm tuyết', bg: ['#123763', '#d6e8fa'], pattern: snow, border: '#d9a441', ink: NAVY, letters: [SUN, ['#ffffff', '#dfe8f2']], items: ['drone-noel', 'tree', 'robot-noel'], bubble: ['MERRY CHRISTMAS!', '#cd2027', '#fff'] },
+  { id: 'tet-dao', name: 'Tết hoa đào', bg: ['#cf2a33', '#ffe6e6'], pattern: blossoms('#ff8fae', '#ffc4d3', '#ffd54a'), border: '#e3a92f', ink: '#a01d26', letters: [SUN, ['#ffffff', '#ffe1e8']], items: ['drone-tet', 'banh-chung', 'robot-tet'], bubble: ['CHÚC MỪNG NĂM MỚI!', '#ffd447', '#a01d26'] },
+  { id: 'tet-mai', name: 'Tết hoa mai', bg: ['#ffcf4a', '#fff7dc'], pattern: blossoms('#ffb21f', '#fff3b8', '#e8672a'), border: '#cd2027', ink: '#a01d26', letters: RGB, items: ['drone-tet', 'printer-tet', 'mbot-tet'], bubble: ['TẾT VUI VẺ!', '#cd2027', '#fff'] },
   { id: 'drone', name: 'Drone', bg: ['#74c0f4', '#e4f5ff'], pattern: puffs, border: '#2b78cc', ink: NAVY, letters: RGB, items: ['drone', 'controller', 'droneball'], bubble: ['BAY NÀO!', '#ff6f9c', '#fff'] },
   { id: 'print', name: 'In 3D', bg: ['#ffb3c8', '#fff0f4'], pattern: layers, border: '#ea5580', ink: '#a3264d', letters: RGB, items: ['spool', 'robot', 'printer'], bubble: ['IN 3D NÈ!', '#ffd447', NAVY] },
   { id: 'mbot', name: 'mBot', bg: ['#ffd56b', '#fff6da'], pattern: circuit, border: '#ee981b', ink: '#7a4708', letters: RGB, items: ['board', 'robot', 'mbot'], bubble: ['CHẠY THÔI!', '#33459d', '#fff'] },
@@ -159,10 +188,12 @@ function drawTitle(c, { x, y, w }, letters) {
 
 function drawBubble(c, [x, y, k, rot], [text, fill, ink]) {
   c.save();
-  c.translate(x, y); c.rotate(rot * Math.PI / 180); c.scale(k, k);
+  c.translate(x, y); c.rotate(rot * Math.PI / 180);
   const lines = twoLines(text, 9);
   c.font = '700 50px Dongle'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 40, h = lines.length * 34 + 28;
+  const fit = k * Math.min(1, 176 / w); // câu dài thì thu nhỏ để không tràn mép, không che chữ FABLAB
+  c.scale(fit, fit);
   const shape = () => { c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 20); c.moveTo(-18, h / 2 - 4); c.lineTo(-22, h / 2 + 20); c.lineTo(14, h / 2 - 4); c.closePath(); };
   c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.lineWidth = 12;
   withShadow(c, 9, () => { shape(); c.stroke(); });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BRAND, FRAMES, LAYOUTS, twoLines } from '../public/js/compose.js';
-import { STICKERS } from '../public/js/stickers.js';
+import { GROUPS, STICKERS } from '../public/js/stickers.js';
 
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const layouts = Object.values(LAYOUTS);
@@ -35,6 +35,15 @@ test('khung nào cũng dùng hình có thật, tối đa ba hình', () => {
     for (const id of f.items) if (id) assert.ok(ids.has(id), `${f.id}: ${id}`);
   }
   assert.equal(new Set(FRAMES.map((f) => f.id)).size, FRAMES.length);
+});
+test('sticker nào cũng thuộc một nhóm có trên bàn trang trí, nhóm nào cũng có sticker', () => {
+  const groups = new Set(GROUPS.map((g) => g.id));
+  for (const s of STICKERS) assert.ok(groups.has(s.group), s.id);
+  for (const g of groups) assert.ok(STICKERS.some((s) => s.group === g), g);
+});
+test('khung nào cũng có ít nhất một hình mang logo FabLab hoặc EIU', () => {
+  const branded = new Set(STICKERS.filter((s) => s.mark || s.src).map((s) => s.id));
+  for (const f of FRAMES) assert.ok(f.items.some((id) => branded.has(id)), f.id);
 });
 test('câu dài được ngắt đôi, câu ngắn giữ nguyên', () => {
   assert.deepEqual(twoLines('Kỷ niệm ngày cưới của mình'), ['Kỷ niệm ngày', 'cưới của mình']);
