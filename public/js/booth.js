@@ -195,7 +195,7 @@ function showIdle() {
   if (!stream) return;
   shown = '';
   const total = state.layout.photos.length;
-  if (target < 0) { setMood('happy'); return setStatus('Đủ ảnh rồi! Bấm vào ảnh nào chưa ưng để chụp lại.'); }
+  if (target < 0) { setMood('happy'); return setStatus(state.layout.photos.length === 1 ? 'Xong rồi! Bấm ảnh nhỏ nếu muốn chụp lại.' : 'Đủ ảnh rồi! Bấm vào ảnh nào chưa ưng để chụp lại.'); }
   setMood('idle');
   const name = `ảnh ${target + 1}/${total}`;
   if (detectorState === 'loading') setStatus('Máy đang chuẩn bị nhận diện tay. Bạn có thể bấm nút tròn để chụp ngay.');

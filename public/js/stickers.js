@@ -228,7 +228,7 @@ export function loadSticker(id) {
 export const loadAllStickers = () => Promise.all(STICKERS.map((s) => loadSticker(s.id)));
 
 export const TEXT_COLORS = ['#e0466a', '#5b3836', '#f08a3c', '#4f9a63', '#3f86bd', '#8a63b8'];
-export const TEXT_PRESETS = ['사랑해', '최고야!', '화이팅!', '우리 둘이', '헤헤', 'Yêu lắm', 'Xinh xỉu', 'Bạn thân', 'BFF', 'Best day'];
+export const TEXT_PRESETS = ['Yêu bạn', 'Đỉnh quá!', 'Cố lên!', 'Hai đứa mình', 'Hi hi', 'Yêu lắm', 'Xinh xỉu', 'Bạn thân', 'BFF', 'Best day'];
 
 const textCache = new Map();
 export async function loadText(text, color) {

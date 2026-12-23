@@ -27,9 +27,9 @@
   <section class="screen start" id="screen-start" aria-labelledby="start-title">
     <form class="setup" id="setup">
       <h1 id="start-title">Hôm nay mình<br>chụp kiểu gì?</h1>
-      <p class="lede">Chọn kiểu dải, vào buồng, rồi giơ ngón cái <span id="hold-seconds">3</span> giây. Máy sẽ đếm ngược và chụp cho bạn.</p>
-      <fieldset class="layouts"><legend>Kiểu dải ảnh</legend>
-        <label><input type="radio" name="layout" value="strip4" checked><span class="mini mini-4" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Dải 4 ảnh</b></label>
+      <p class="lede">Chọn kiểu ảnh, vào buồng, rồi giơ ngón cái <span id="hold-seconds">3</span> giây. Máy sẽ đếm ngược và chụp cho bạn.</p>
+      <fieldset class="layouts"><legend>Kiểu ảnh</legend>
+        <label><input type="radio" name="layout" value="single" checked><span class="mini mini-1" aria-hidden="true"><i></i></span><b>Tấm 1 ảnh</b></label>
         <label><input type="radio" name="layout" value="strip3"><span class="mini mini-3" aria-hidden="true"><i></i><i></i><i></i></span><b>Dải 3 ảnh</b></label>
         <label><input type="radio" name="layout" value="grid4"><span class="mini mini-g" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Tấm 4 ảnh</b></label>
       </fieldset>
@@ -38,7 +38,7 @@
         <label><input type="radio" name="seconds" value="5"><span>5 giây</span></label>
         <label><input type="radio" name="seconds" value="10"><span>10 giây</span></label>
       </fieldset>
-      <label class="switch"><input type="checkbox" name="series"><span class="track" aria-hidden="true"></span><span>Giơ tay một lần, chụp liền cả dải</span></label>
+      <label class="switch series"><input type="checkbox" name="series"><span class="track" aria-hidden="true"></span><span>Giơ tay một lần, chụp liền tất cả ảnh</span></label>
       <button class="btn big" type="submit">Vào buồng chụp</button>
       <p class="fine">Trình duyệt sẽ hỏi quyền dùng camera. Ảnh được xử lý ngay trên thiết bị của bạn và chỉ gửi lên máy chủ khi bạn chọn nhận qua mã QR.</p>
     </form>
@@ -104,7 +104,7 @@
       <div class="tab-body" data-body="sticker" id="sticker-list"></div>
       <div class="tab-body" data-body="frame" hidden>
         <div class="frames" id="frame-list"></div>
-        <label class="field">Dòng chữ dưới dải<input id="caption" maxlength="24" autocomplete="off"></label>
+        <label class="field">Dòng chữ dưới ảnh<input id="caption" maxlength="24" autocomplete="off"></label>
         <label class="switch"><input type="checkbox" id="show-date" checked><span class="track" aria-hidden="true"></span><span>In ngày chụp</span></label>
       </div>
       <div class="tab-body" data-body="text" hidden>
@@ -123,7 +123,7 @@
     <div class="printer"><div class="slot" aria-hidden="true"></div><div class="paper"><img id="result" alt="Dải ảnh hoàn chỉnh của bạn"></div></div>
     <div class="take">
       <h1 id="finish-title">Ra lò rồi!</h1>
-      <p class="lede">Mang dải ảnh về nhà theo cách bạn thích.</p>
+      <p class="lede">Mang ảnh về nhà theo cách bạn thích.</p>
       <div class="take-actions">
         <button class="btn big" id="native-share" type="button" hidden>Lưu hoặc gửi ảnh</button>
         <button class="btn big" id="share" type="button">Nhận qua mã QR</button>
@@ -138,7 +138,7 @@
         <button class="btn soft" id="print" type="button">In ảnh</button>
         <p class="fine" id="print-note"></p>
       </div>
-      <p class="take-links"><button class="link" id="back-decorate" type="button">Trang trí tiếp</button><button class="link" id="again" type="button">Chụp dải mới</button></p>
+      <p class="take-links"><button class="link" id="back-decorate" type="button">Trang trí tiếp</button><button class="link" id="again" type="button">Chụp ảnh mới</button></p>
     </div>
   </section>
 </main>

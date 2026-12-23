@@ -6,15 +6,16 @@ const NAVY = '#134169', GOLD = '#a68556';
 
 const column = (h, pitch, n) => Array.from({ length: n }, (_, i) => ({ x: 46, y: 214 + i * pitch, w: 508, h }));
 
-// Đơn vị: 300 điểm = 1 inch. Dải dọc 2x6 inch, tấm vuông vức 4x6 inch.
+// Đơn vị: 300 điểm = 1 inch. Dải dọc 2x6 inch, tấm lớn 4x6 inch (wide).
 // border: bề dày viền quanh ảnh. title: tâm và bề ngang chữ FABLAB. slots: chỗ đứng của các hình FabLab [x, y, cỡ, góc nghiêng],
 // luôn gối lên mép ảnh để cắt ảnh ra vẫn còn. bubble: chỗ đặt bong bóng lời thoại. ground: độ cao của mây.
 // text: tâm dòng chữ và bề ngang tối đa. brand: góc trên trái và cỡ của thẻ nhận diện EIU | EIU FabLab.
 export const LAYOUTS = {
-  strip4: {
-    id: 'strip4', name: 'Dải 4 ảnh', note: '5 × 15 cm', w: 600, h: 1800, photos: column(288, 330, 4), border: 14,
-    title: { x: 300, y: 104, w: 450 }, slots: [[512, 523, 156, 5], [84, 853, 158, -5], [512, 1183, 156, 4]], bubble: [112, 1190, 1, -6], ground: 1668,
-    text: { x: 300, y: 1548, room: 480 }, brand: { x: 86, y: 1628, k: 1 },
+  single: {
+    id: 'single', name: 'Tấm 1 ảnh', note: '10 × 15 cm', w: 1200, h: 1800, wide: true, border: 20,
+    photos: [{ x: 70, y: 270, w: 1060, h: 1224 }],
+    title: { x: 580, y: 128, w: 640 }, slots: [[1066, 226, 230, 6], [122, 868, 236, -6], [1062, 1404, 256, 4]], bubble: [146, 128, 1.35, -7], ground: 1690,
+    text: { x: 925, y: 1642, room: 420 }, brand: { x: 60, y: 1562, k: 1.35 },
   },
   strip3: {
     id: 'strip3', name: 'Dải 3 ảnh', note: '5 × 15 cm', w: 600, h: 1800, photos: column(398, 442, 3), border: 14,
@@ -22,7 +23,7 @@ export const LAYOUTS = {
     text: { x: 300, y: 1553, room: 480 }, brand: { x: 86, y: 1630, k: 1 },
   },
   grid4: {
-    id: 'grid4', name: 'Tấm 4 ảnh', note: '10 × 15 cm', w: 1200, h: 1800, border: 20,
+    id: 'grid4', name: 'Tấm 4 ảnh', note: '10 × 15 cm', w: 1200, h: 1800, wide: true, border: 20,
     photos: [[70, 270], [630, 270], [70, 914], [630, 914]].map(([x, y]) => ({ x, y, w: 500, h: 580 })),
     title: { x: 580, y: 128, w: 640 }, slots: [[1066, 226, 230, 6], [122, 868, 236, -6], [1062, 1404, 256, 4]], bubble: [146, 128, 1.35, -7], ground: 1690,
     text: { x: 925, y: 1642, room: 420 }, brand: { x: 60, y: 1562, k: 1.35 },
@@ -103,15 +104,13 @@ export function twoLines(text, max = 14) {
 }
 
 const loadImage = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
-const SCHOOL = ['Trường Đại học', 'Quốc tế Miền Đông'];
 let brandAssets;
 const loadBrand = () => (brandAssets ??= Promise.all([
   loadImage('/brand/eiu.png'), loadImage('/brand/eiu-fablab.png'),
-  document.fonts.load('400 20px "Gowun Dodum"', SCHOOL.join()).catch(() => {}),
 ]).catch((e) => { brandAssets = null; throw e; }));
 
 export const BRAND = { w: 428, h: 144 };
-/** Thẻ nhận diện: logo EIU cùng tên trường bên trái, logo EIU FabLab bên phải. Logo luôn nằm trên nền trắng, giữ màu và tỉ lệ gốc. */
+/** Thẻ nhận diện: logo EIU bên trái, logo EIU FabLab bên phải. Logo luôn nằm trên nền trắng, giữ màu và tỉ lệ gốc. */
 export async function drawBrand(c, { x, y, k }, ring) {
   const [eiu, lab] = await loadBrand();
   c.save();
@@ -119,10 +118,8 @@ export async function drawBrand(c, { x, y, k }, ring) {
   c.imageSmoothingQuality = 'high';
   c.fillStyle = ring; c.beginPath(); c.roundRect(0, 0, BRAND.w, BRAND.h, 46); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.roundRect(7, 7, BRAND.w - 14, BRAND.h - 14, 39); c.fill();
-  c.drawImage(eiu, 34, 20, 208, 208 * eiu.height / eiu.width);
-  c.fillStyle = NAVY; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  c.font = '400 20px "Gowun Dodum"';
-  SCHOOL.forEach((line, i) => c.fillText(line, 35, 103 + i * 23));
+  const w = 212, h = w * eiu.height / eiu.width;
+  c.drawImage(eiu, 30, (BRAND.h - h) / 2, w, h);
   c.fillStyle = '#d9dfe6'; c.fillRect(264, 26, 2, BRAND.h - 52);
   c.drawImage(lab, 288, 14, 116 * lab.width / lab.height, 116);
   c.restore();
@@ -262,14 +259,14 @@ export async function composeStrip({ layout, frame, photos, caption, date, stick
   c.fillStyle = frame.ink;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  const lines = layout.id === 'grid4' ? twoLines(caption) : [caption];
+  const lines = layout.wide ? twoLines(caption) : [caption];
   let size = 94;
   do { c.font = `700 ${size}px Dongle`; size -= 4; } while (size > 36 && lines.some((l) => c.measureText(l).width > text.room));
   const step = size * .72, y = text.y + (date ? 0 : 16);
   lines.forEach((l, i) => c.fillText(l, text.x, y + (i - (lines.length - 1) / 2) * step));
   if (date) {
     c.font = '400 25px "Gowun Dodum"';
-    c.fillText(date, text.x, text.y + (layout.id === 'grid4' ? 76 : 50));
+    c.fillText(date, text.x, text.y + (layout.wide ? 76 : 50));
   }
 
   for (const s of stickers) drawCentered(c, s.img, s.x, s.y, s.w, s.rot, s.flip);

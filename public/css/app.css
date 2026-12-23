@@ -67,7 +67,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 label:has(:focus-visible) { outline: 3px solid var(--act); outline-offset: 5px; }
 .mini { display: grid; gap: 3px; padding: 4px 4px 12px; background: var(--fab-red); border-radius: 6px; width: 34px; height: 88px; }
 .mini-3 { background: var(--fab-green); } .mini-g { background: var(--fab-blue); }
-.mini i { background: #fff; border-radius: 2px; } .mini-g { width: 62px; grid-template-columns: 1fr 1fr; }
+.mini i { background: #fff; border-radius: 2px; } .setup:has([value=single]:checked) .series { visibility: hidden; } .mini-1 { width: 62px; } .mini-g { width: 62px; grid-template-columns: 1fr 1fr; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; } .seg legend { float: left; width: 100%; margin: 0; }
 .seg label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 18px; background: #fff; border-radius: 99px; box-shadow: 0 2px 0 var(--soft-2); cursor: pointer; }
 .seg label:has(:checked) { background: var(--butter); box-shadow: 0 0 0 2.5px var(--act); }
@@ -184,7 +184,7 @@ dialog h2 { font-size: 42px; margin: 0; } .qr svg { width: 100%; display: block;
   .top { padding: 8px 14px; } .logo .ko { display: none; }
   .start, .finish { grid-template-columns: minmax(0, 1fr); height: auto; padding: 8px 18px 28px; } .hero { min-height: 460px; } .sign { width: 92px; left: 14px; }
   .layouts label { flex: 1; width: auto; min-width: 88px; }
-  .booth { display: flex; flex-direction: column; height: auto; } .stage { flex: none; height: min(62vh, 118vw); } .slots, .slots.grid { display: flex; flex-direction: row; order: 1; align-self: stretch; } .slots li { flex: 1; } .slots.grid li { max-width: 90px; } .slots span { font-size: 11px; } .panel { order: 2; }
+  .booth { display: flex; flex-direction: column; height: auto; } .stage { flex: none; height: min(62vh, 118vw); } .slots, .slots.grid { display: flex; flex-direction: row; order: 1; align-self: stretch; } .slots li { flex: 1; } .slots.grid li, .slots li:only-child { max-width: 90px; } .slots span { font-size: 11px; } .panel { order: 2; }
   .console { border-radius: 30px; flex-wrap: wrap; } .mascot { width: 70px; margin-top: 0; } .status { font-size: 27px; }
   .decorate { display: flex; flex-direction: column; height: calc(100dvh - 92px); padding: 0 10px 10px; gap: 8px; } .desk { flex: 1.2; } .decorate .panel { flex: 1; padding: 10px 12px; } .scroller { padding: 14px; } .stickers { grid-template-columns: repeat(5, 1fr); }
   .finish { min-height: 0; } .printer { height: 66vh; }

@@ -60,12 +60,13 @@ const SCENES = [
   { bg: '#ffd0da', items: [['robot', .3, .56, .36], ['chick', .7, .62, .4]] },
   { bg: '#cfead0', items: [['frog', .32, .64, .4], ['puppy', .7, .62, .42], ['sparkle', .5, .16, .15]] },
 ];
+const GROUP = { bg: '#ffe6a3', items: [['hearts', .5, .1, .2], ['bear', .27, .44, .46], ['cat', .73, .44, .46], ['mochi', .5, .82, .58], ['goggles', .5, .895, .47]] };
 let heroNo = 0;
 async function drawHero() {
   const mine = ++heroNo;
   const layout = LAYOUTS[$('[name=layout]:checked').value];
   const photos = await Promise.all(layout.photos.map(async (r, i) => {
-    const { bg, items } = SCENES[i];
+    const { bg, items } = layout.photos.length === 1 ? GROUP : SCENES[i];
     const canvas = el('canvas', { width: r.w, height: r.h });
     const c = canvas.getContext('2d');
     c.fillStyle = bg; c.fillRect(0, 0, r.w, r.h);

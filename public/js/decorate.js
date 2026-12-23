@@ -91,7 +91,7 @@ function schedule(photosChanged = false) {
   requestAnimationFrame(async () => {
     pending = false;
     if (redevelop) { redevelop = false; photos = developAll(1.25, photos); }
-    await composeStrip({ ...composition(photos), scale: state.layoutId === 'grid4' ? 1 : 1.5, canvas: $('#board-canvas') });
+    await composeStrip({ ...composition(photos), scale: state.layout.wide ? 1 : 1.5, canvas: $('#board-canvas') });
     await drawTop();
   });
 }
@@ -154,7 +154,7 @@ async function add(item, width) {
   const top = Math.max(s.top, b.top), bottom = Math.min(s.bottom, b.bottom);
   const jitter = () => (Math.random() - .5) * 70;
   const sticker = {
-    ...item, id: nextId++, w: width * (state.layoutId === 'grid4' ? 1.4 : 1), rot: Math.round((Math.random() - .5) * 12), flip: false,
+    ...item, id: nextId++, w: width * (state.layout.wide ? 1.4 : 1), rot: Math.round((Math.random() - .5) * 12), flip: false,
     x: state.layout.w / 2 + jitter(), y: ((top + bottom) / 2 - b.top) / zoom + jitter(),
   };
   try { await imageFor(sticker); } catch (err) { console.error(err); return toast('Chưa dán được hình này, bạn thử hình khác nhé.'); }

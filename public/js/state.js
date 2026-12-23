@@ -3,10 +3,10 @@ import { defaultParams } from './effects.js';
 import { Renderer } from './renderer.js';
 
 export const state = {
-  layoutId: 'strip4', seconds: 3, series: false,
+  layoutId: 'single', seconds: 3, series: false,
   params: defaultParams(),
   shots: [], // {raw: canvas, gain: [r,g,b]}
-  frame: 'fablab', caption: '오늘도 귀여워', showDate: true,
+  frame: 'fablab', caption: 'Hôm nay dễ thương quá', showDate: true,
   stickers: [],
   get layout() { return LAYOUTS[this.layoutId]; },
 };
@@ -26,7 +26,7 @@ export function toast(message) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
 }
 
-export const today = () => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/\s/g, '').replace(/\.$/, '');
+export const today = () => new Intl.DateTimeFormat('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 let worker;
 /** Bộ xử lý ẩn, dùng cho ảnh đã chụp và hình thu nhỏ của bộ lọc. */

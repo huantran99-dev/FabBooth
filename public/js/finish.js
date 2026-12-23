@@ -31,7 +31,7 @@ export async function openFinish() {
   urls.forEach(URL.revokeObjectURL);
   urls = []; shared = null;
   $('#result').removeAttribute('src');
-  $('#print-note').textContent = state.layoutId === 'grid4'
+  $('#print-note').textContent = state.layout.wide
     ? 'Mỗi tờ in được một tấm.' : 'Mỗi tờ in hai dải giống nhau, cắt đôi để chia cho bạn mình.';
   canvas = await renderFinal();
   const img = $('#result');
@@ -132,7 +132,7 @@ async function share() {
 
 async function print() {
   const a4 = $('[name=paper]:checked').value === 'a4';
-  const copies = state.layoutId === 'grid4' ? 1 : 2;
+  const copies = state.layout.wide ? 1 : 2;
   const area = $('#print-area');
   const src = track(await toBlob(canvas, 'image/jpeg', .97));
   const images = Array.from({ length: copies }, () => el('img', { src, alt: '' }));
