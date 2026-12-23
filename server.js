@@ -1,4 +1,4 @@
-// FabBooth. © 2026 EIU FabLab. Bảo lưu mọi quyền.
+// FabBooth. © 2026 Phát triển bởi EIU FabLab
 // Máy chủ nhỏ: phục vụ web-app và nhận ảnh để chia sẻ qua mã QR trong mạng Wi-Fi.
 import http from 'node:http';
 import os from 'node:os';

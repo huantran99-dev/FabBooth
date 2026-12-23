@@ -64,6 +64,6 @@ Trên Render, máy chủ giới hạn mỗi mạng gửi 60 ảnh trong 10 phút
 
 ## Bản quyền
 
-© 2026 EIU FabLab. Bảo lưu mọi quyền. Logo EIU FabLab trong `public/brand/` thuộc về EIU FabLab.
+© 2026 Phát triển bởi EIU FabLab. Logo EIU FabLab trong `public/brand/` thuộc về EIU FabLab.
 
 Thư viện dùng kèm giữ giấy phép riêng: MediaPipe Tasks Vision (Apache 2.0), qrcode (MIT), phông Dongle và Gowun Dodum (SIL OFL 1.1).
