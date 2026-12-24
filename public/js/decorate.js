@@ -1,6 +1,8 @@
 // Bàn trang trí: khung, sticker, chữ. Sticker là phần tử thật trên trang nên dùng được cả chuột, cảm ứng và bàn phím.
 import { FRAMES, LAYOUTS, composeStrip, drawMarks, getFrame } from './compose.js';
 import { buildControls } from './controls.js';
+import { closeMaker, drawStarters, initFrameMaker, syncMine } from './framemaker.js';
+import { findMine, toFrame } from './myframes.js';
 import { GROUPS, STICKERS, TEXT_COLORS, TEXT_PRESETS, loadSticker, loadText, svgUrl } from './stickers.js';
 import { $, develop, el, state, today, toast } from './state.js';
 
@@ -32,6 +34,8 @@ export function initDecorate({ onBack, onFinish }) {
     const canvas = el('canvas', { width: 240, height: 360 });
     return el('button', { type: 'button', value: f.id, onclick: () => { state.frame = f.id; syncFrames(); schedule(); } }, canvas, el('span', { textContent: f.name }));
   }));
+
+  initFrameMaker(() => { syncFrames(); schedule(); });
 
   $('#caption').oninput = (e) => { state.caption = e.target.value; schedule(); };
   $('#show-date').onchange = (e) => { state.showDate = e.target.checked; schedule(); };
@@ -65,6 +69,7 @@ export function initDecorate({ onBack, onFinish }) {
 
 export async function openDecorate() {
   controls.sync();
+  closeMaker();
   syncFrames();
   $('#caption').value = state.caption;
   $('#show-date').checked = state.showDate;
@@ -79,6 +84,7 @@ export async function openDecorate() {
 /** Hình mẫu của các khung, vẽ lần lượt khi mở bàn trang trí lần đầu để trang đầu và buồng chụp nhẹ hơn. */
 let framesDrawn = false;
 async function drawFrameList() {
+  drawStarters();
   if (framesDrawn) return;
   framesDrawn = true;
   const { grid4 } = LAYOUTS, canvases = document.querySelectorAll('#frame-list canvas');
@@ -88,7 +94,12 @@ async function drawFrameList() {
   }
 }
 
-const syncFrames = () => document.querySelectorAll('#frame-list button').forEach((b) => { b.ariaPressed = String(b.value === state.frame); });
+/** Khung đang chọn: khung tự tạo hoặc khung có sẵn. */
+const frameNow = () => { const mine = findMine(state.frame); return mine ? toFrame(mine) : getFrame(state.frame); };
+function syncFrames() {
+  document.querySelectorAll('#frame-list button, #my-list button').forEach((b) => { b.ariaPressed = String(b.value === state.frame); });
+  syncMine();
+}
 
 /** Hình thu nhỏ bộ lọc lấy từ ảnh đầu tiên đã chụp. */
 function drawThumbs() {
@@ -117,20 +128,20 @@ function schedule(photosChanged = false) {
 /** Lớp logo cố định nằm trên sticker, để lúc trang trí nhìn giống hệt ảnh tải về. */
 let topDrawn = '';
 async function drawTop() {
-  const key = `${state.layoutId} ${state.frame}`;
+  const key = `${state.layoutId} ${state.frame} ${JSON.stringify(findMine(state.frame) ?? '')}`;
   if (key === topDrawn) return; // kéo thanh chỉnh ảnh thì lớp này không đổi
   topDrawn = key;
   const { layout } = state, base = $('#board-canvas'), next = el('canvas', { width: base.width, height: base.height });
   const c = next.getContext('2d');
   c.scale(base.width / layout.w, base.height / layout.h);
-  try { await drawMarks(c, layout, getFrame(state.frame)); } catch (err) { topDrawn = ''; throw err; }
+  try { await drawMarks(c, layout, frameNow()); } catch (err) { topDrawn = ''; throw err; }
   if (key !== topDrawn) return; // đã đổi sang khung khác trong lúc vẽ
   const top = $('#board-marks');
   top.width = next.width; top.height = next.height;
   top.getContext('2d').drawImage(next, 0, 0);
 }
 const developAll = (scale, reuse = []) => state.layout.photos.map((r, i) => (state.shots[i] ? develop(state.shots[i], r.w * scale, r.h * scale, reuse[i]) : null));
-const composition = (list) => ({ layout: state.layout, frame: getFrame(state.frame), photos: list, caption: state.caption, date: state.showDate ? today() : '' });
+const composition = (list) => ({ layout: state.layout, frame: frameNow(), photos: list, caption: state.caption, date: state.showDate ? today() : '' });
 
 /** Bản nét cao để tải về, in và chia sẻ. */
 export async function renderFinal() {

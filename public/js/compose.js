@@ -30,7 +30,7 @@ export const LAYOUTS = {
   },
 };
 
-// ---- Hoạ tiết nền, vẽ chìm bằng màu trắng ----
+// ---- Hoạ tiết nền, vẽ chìm bằng màu đang đặt sẵn (khung có sẵn dùng màu trắng) ----
 const squares = (c, w, h) => { c.globalAlpha = .5; for (let i = 24; i < Math.max(w, h); i += 60) { c.fillRect(i, 0, 3, h); c.fillRect(0, i, w, 3); } };
 const puffs = (c, w, h) => {
   c.globalAlpha = .55;
@@ -38,12 +38,12 @@ const puffs = (c, w, h) => {
 };
 /** Đường lượn xếp chồng như các lớp nhựa in 3D. */
 const layers = (c, w, h) => {
-  c.globalAlpha = .55; c.strokeStyle = '#fff'; c.lineWidth = 5;
+  c.globalAlpha = .55; c.lineWidth = 5;
   for (let y = 16; y < h + 20; y += 32) { c.beginPath(); for (let x = -10; x <= w + 10; x += 10) c.lineTo(x, y + Math.sin(x / 48) * 9); c.stroke(); }
 };
 /** Đường mạch điện chạy dọc hai bên. */
 const circuit = (c, w, h) => {
-  c.globalAlpha = .7; c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineJoin = 'round';
+  c.globalAlpha = .7; c.lineWidth = 5; c.lineJoin = 'round';
   for (let i = 0, y = 20; y < h; y += 88, i++) for (let x = i % 2 ? -30 : 50; x < w; x += 190) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 70, y); c.lineTo(x + 104, y + 34); c.lineTo(x + 138, y + 34); c.stroke(); c.beginPath(); c.arc(x + 146, y + 34, 8, 0, 7); c.stroke(); }
 };
 /** Các vạch bo tròn lấy ý từ quả cầu trong logo EIU. */
@@ -66,7 +66,7 @@ const scatter = (c, w, h, gap, draw) => {
 };
 /** Tuyết rơi: bông tuyết sáu cánh xen với hạt tuyết tròn. */
 const snow = (c, w, h) => {
-  c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = 5; c.globalAlpha = .75;
+  c.lineCap = 'round'; c.lineWidth = 5; c.globalAlpha = .75;
   scatter(c, w, h, 96, (n) => {
     if (n % 3) { c.beginPath(); c.arc(0, 0, n % 3 === 1 ? 9 : 5, 0, 7); c.fill(); return; }
     for (let a = 0; a < 6; a++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 30); c.moveTo(-9, 27); c.lineTo(0, 18); c.lineTo(9, 27); c.stroke(); }
@@ -82,6 +82,17 @@ const blossoms = (petal, light, core) => (c, w, h) => {
     c.fillStyle = core; c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill();
   });
 };
+
+const dots = (c, w, h) => { c.globalAlpha = .8; for (let i = 0, y = 30; y < h + 20; y += 50, i++) for (let x = i % 2 ? 0 : 50; x < w + 20; x += 100) { c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); } };
+const stripes = (c, w, h) => { c.globalAlpha = .6; for (let x = -h; x < w; x += 84) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.lineTo(x + h + 42, 0); c.lineTo(x + 42, h); c.fill(); } };
+const checks = (c, w, h) => { c.globalAlpha = .38; for (let i = 0; i < Math.max(w, h); i += 100) { c.fillRect(i, 0, 50, h); c.fillRect(0, i, w, 50); } };
+/** Rải một hình đơn sắc khắp nền. */
+const sprinkle = (gap, shape) => (c, w, h) => { c.globalAlpha = .8; scatter(c, w, h, gap, (n) => { c.scale(n % 2 ? .7 : 1, n % 2 ? .7 : 1); c.beginPath(); shape(c); c.fill(); }); };
+const hearts = sprinkle(100, (c) => { c.moveTo(0, 26); c.bezierCurveTo(-42, -4, -24, -34, 0, -14); c.bezierCurveTo(24, -34, 42, -4, 0, 26); });
+const stars = sprinkle(100, (c) => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 13 : 29, a = i * Math.PI / 5; c.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } c.closePath(); });
+const flowers = sprinkle(110, (c) => { for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, x = Math.sin(a) * 17, y = -Math.cos(a) * 17; c.moveTo(x + 13, y); c.arc(x, y, 13, 0, 7); } c.moveTo(7, 0); c.arc(0, 0, 7, 0, 7, true); });
+/** Các hoạ tiết cho khung tự tạo. */
+export const PATTERNS = { dots, checks, stripes, squares, hearts, stars, flowers, snow, layers, circuit };
 
 const RED = ['#ff6a6e', '#cd2027'], GREEN = ['#4fd488', '#139b49'], BLUE = ['#7189ea', '#33459d'], SUN = ['#ffe98f', '#f5b52c'];
 const RGB = [RED, GREEN, BLUE];
@@ -162,13 +173,14 @@ function withShadow(c, size, draw) {
   c.restore();
 }
 
-/** Chữ FABLAB nổi khối, nhiều màu. */
-function drawTitle(c, { x, y, w }, letters) {
-  const word = [...'FABLAB'];
+/** Chữ nổi khối, nhiều màu: FABLAB, hoặc tiêu đề của khung tự tạo. */
+function drawTitle(c, { x, y, w }, letters, title) {
+  const word = [...title];
   c.save();
   c.font = '700 300px Dongle'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
   const sizes = word.map((l) => c.measureText(l).width + 16), total = sizes.reduce((a, b) => a + b);
-  const cap = c.measureText('F').actualBoundingBoxAscent, k = w / (total + 70);
+  const cap = c.measureText('F').actualBoundingBoxAscent;
+  const k = w / (Math.max(total, c.measureText('FABLAB').width + 96) + 70); // chữ ngắn thì không phóng to quá cỡ chữ FABLAB
   c.translate(x, y); c.scale(k, k);
   let at = -total / 2;
   const spots = word.map((l, i) => { const cx = at + sizes[i] / 2, t = cx / (total / 2); at += sizes[i]; return { l, cx, cy: cap / 2 + t * t * 26 - 10, rot: t * .1 + (i % 2 ? .025 : -.025) }; });
@@ -220,11 +232,18 @@ function drawSparkles(c, w, h) {
   }
 }
 
-/** Viền dày quanh ảnh, có vệt sáng chéo như kính. */
-function drawBorder(c, r, b, color) {
+/** Viền dày quanh ảnh. Kiểu gloss có vệt sáng chéo như kính, solid để trơn, dashed là nét đứt. */
+function drawBorder(c, r, b, { border: color, borderStyle = 'gloss', radius = 16 }) {
   const outer = { x: r.x - b, y: r.y - b, w: r.w + b * 2, h: r.h + b * 2 };
   c.save();
-  rounded(c, outer, 26); c.fillStyle = color; c.fill(); c.clip();
+  if (borderStyle === 'dashed') {
+    rounded(c, { x: r.x - b / 2, y: r.y - b / 2, w: r.w + b, h: r.h + b }, radius + b / 2);
+    c.strokeStyle = color; c.lineWidth = b * .45; c.lineCap = 'round'; c.setLineDash([b * 1.3, b * 1.2]); c.stroke(); c.restore();
+    return;
+  }
+  rounded(c, outer, radius && radius + 10); c.fillStyle = color; c.fill();
+  if (borderStyle === 'solid') return c.restore();
+  c.clip();
   c.fillStyle = '#fff'; c.globalAlpha = .28;
   for (const [at, w] of [[.2, 46], [.34, 16], [.86, 60], [1.06, 18]]) {
     const x = outer.x + outer.w * at;
@@ -237,10 +256,10 @@ function drawBorder(c, r, b, color) {
 export async function drawMarks(c, layout, frame) {
   const [items] = await Promise.all([
     Promise.all(frame.items.map((id) => id && loadSticker(id))), loadBrand(),
-    document.fonts.load('700 50px Dongle', `FABLAB${frame.bubble?.[0] ?? ''}`).catch(() => {}),
+    document.fonts.load('700 50px Dongle', `FABLAB${frame.title ?? ''}${frame.bubble?.[0] ?? ''}`).catch(() => {}),
   ]);
   c.imageSmoothingQuality = 'high';
-  drawTitle(c, layout.title, frame.letters);
+  if (frame.title !== '') drawTitle(c, layout.title, frame.letters, frame.title ?? 'FABLAB');
   await drawBrand(c, layout.brand, frame.ring ?? frame.border ?? frame.ink);
   items.forEach((img, i) => {
     if (!img) return;
@@ -271,15 +290,14 @@ export async function composeStrip({ layout, frame, photos, caption, date, stick
   frame.bg.forEach((color, i) => sky.addColorStop(i, color));
   c.fillStyle = sky; c.fillRect(0, 0, layout.w, layout.h);
   if (frame.pattern) {
-    c.save(); c.fillStyle = '#fff'; frame.pattern(c, layout.w, layout.h); c.restore();
-    drawGround(c, layout);
-    drawSparkles(c, layout.w, layout.h);
+    c.save(); c.fillStyle = c.strokeStyle = frame.patternColor ?? '#fff'; frame.pattern(c, layout.w, layout.h); c.restore();
+    if (!frame.plain) { drawGround(c, layout); drawSparkles(c, layout.w, layout.h); }
   }
 
   layout.photos.forEach((r, i) => {
-    if (frame.border) drawBorder(c, r, layout.border, frame.border);
+    if (frame.border) drawBorder(c, r, layout.border, frame);
     c.save();
-    rounded(c, r, frame.border ? 16 : 6);
+    rounded(c, r, frame.radius ?? (frame.border ? 16 : 6));
     c.clip();
     c.fillStyle = '#fff'; c.fillRect(r.x, r.y, r.w, r.h);
     if (photos[i]) cover(c, photos[i], r);
@@ -295,10 +313,15 @@ export async function composeStrip({ layout, frame, photos, caption, date, stick
   let size = 94;
   do { c.font = `700 ${size}px Dongle`; size -= 4; } while (size > 36 && lines.some((l) => c.measureText(l).width > text.room));
   const step = size * .72, y = text.y + (date ? 0 : 16);
-  lines.forEach((l, i) => c.fillText(l, text.x, y + (i - (lines.length - 1) / 2) * step));
+  // Khung tự tạo có hoạ tiết phủ kín nền nên chữ được viền bằng màu nền cho dễ đọc.
+  const write = (s, x, at, halo) => {
+    if (frame.plain && frame.pattern) { c.strokeStyle = frame.bg[1]; c.lineWidth = halo; c.lineJoin = 'round'; c.strokeText(s, x, at); }
+    c.fillText(s, x, at);
+  };
+  lines.forEach((l, i) => write(l, text.x, y + (i - (lines.length - 1) / 2) * step, 22));
   if (date) {
     c.font = '400 25px "Gowun Dodum"';
-    c.fillText(date, text.x, text.y + (layout.wide ? 76 : 50));
+    write(date, text.x, text.y + (layout.wide ? 76 : 50), 12);
   }
 
   for (const s of stickers) drawCentered(c, s.img, s.x, s.y, s.w, s.rot, s.flip);

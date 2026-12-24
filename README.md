@@ -26,6 +26,7 @@ Lần đầu vào buồng chụp cần có mạng để tải mô hình nhận d
 | Bộ lọc, mức chỉnh da và ánh sáng mặc định | `public/js/effects.js` |
 | Sticker, câu chữ có sẵn | `public/js/stickers.js` |
 | Sticker Giáng sinh và Tết | `public/js/holiday.js` |
+| Khung tự tạo: khung trắng ban đầu, bảng màu, hoạ tiết, viền | `public/js/myframes.js` |
 | Khung và kích thước dải ảnh | `public/js/compose.js` |
 | Hình FabLab (drone, máy in 3D, mBot, robot…) | `public/js/labart.js` |
 | Chỗ đứng, cỡ của hình FabLab và lời thoại trên khung | `slots`, `bubble` và `items` trong `public/js/compose.js` |

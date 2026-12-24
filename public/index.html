@@ -118,7 +118,16 @@
       </div>
       <div class="tab-body" data-body="sticker" id="sticker-list"></div>
       <div class="tab-body" data-body="frame" hidden>
-        <div class="frames" id="frame-list"></div>
+        <div id="frame-picker">
+          <h2>Tự tạo khung</h2>
+          <p class="fine">Chọn khung trắng rồi tự thêm màu, hoạ tiết và chữ.</p>
+          <div class="frames" id="frame-starters"></div>
+          <div id="my-section" hidden><h2>Khung của bạn</h2><div class="frames" id="my-list"></div>
+            <div class="my-tools" id="my-tools" hidden><button class="chip" type="button" id="my-edit">Sửa khung này</button><button class="chip" type="button" id="my-delete">Xóa</button></div></div>
+          <h2>Khung có sẵn</h2>
+          <div class="frames" id="frame-list"></div>
+        </div>
+        <div class="maker" id="frame-maker" hidden></div>
         <label class="field">Dòng chữ dưới ảnh<input id="caption" maxlength="24" autocomplete="off"></label>
         <label class="switch"><input type="checkbox" id="show-date" checked><span class="track" aria-hidden="true"></span><span>In ngày chụp</span></label>
       </div>
