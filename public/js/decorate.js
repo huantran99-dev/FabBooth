@@ -51,6 +51,12 @@ export function initDecorate({ onBack, onFinish }) {
   $('#text-presets').append(...TEXT_PRESETS.map((t) => el('button', { type: 'button', textContent: t, onclick: () => addText(t) })));
 
   $('#undo').onclick = undo;
+  let lastWidth = innerWidth;
+  addEventListener('resize', () => { // xoay máy thì canh lại cỡ ảnh, bàn phím ảo bật lên thì không
+    if (innerWidth === lastWidth) return;
+    lastWidth = innerWidth;
+    if (!$('#screen-decorate').hidden) fitZoom();
+  });
   $('#zoom-in').onclick = () => setZoom(zoom * 1.25);
   $('#zoom-out').onclick = () => setZoom(zoom / 1.25);
   $('#scroller').addEventListener('pointerdown', (e) => { if (!e.target.closest('.sticker')) select(null); });
@@ -145,7 +151,8 @@ function fitZoom() {
   const s = $('#scroller'), { w, h } = state.layout;
   // Dải dọc rất hẹp nên ưu tiên đủ rộng để dán sticker, phần còn lại thì cuộn.
   const whole = Math.min((s.clientWidth - 40) / w, (s.clientHeight - 40) / h);
-  setZoom(Math.max(whole, Math.min((s.clientWidth - 40) / w, 340 / w)));
+  // Màn hình thấp thì thu ảnh lại để thấy được phần lớn tấm ảnh, nhưng không nhỏ hơn 240px cho dễ dán.
+  setZoom(Math.max(whole, Math.min((s.clientWidth - 40) / w, 340 / w, Math.max(whole * 1.5, 240 / w))));
   s.scrollTop = 0;
 }
 

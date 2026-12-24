@@ -12,6 +12,7 @@ const video = el('video', { muted: true, playsInline: true });
 const probe = el('canvas', { width: 48, height: 36 }).getContext('2d', { willReadFrequently: true });
 const tiny = el('canvas', { width: 128, height: 128 }).getContext('2d'); // khung hình nhỏ cho hình mẫu bộ lọc
 const hold = new ThumbHold();
+const stacked = matchMedia('(max-width: 820px) and (min-height: 521px), (max-width: 559px)'); // cùng điều kiện với bố cục xếp dọc trong app.css
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let live, controls, stream, detector, detectorState = 'none';
@@ -44,12 +45,12 @@ function fitView() {
   const { w, h } = state.layout.photos[0];
   const stage = $('#stage');
   // Trên màn hình hẹp, sân khấu cao vừa đủ khung ảnh để không thừa khoảng trống.
-  stage.style.height = innerWidth <= 820 ? `${Math.min(innerHeight * .62, (stage.clientWidth - 28) * h / w + 56)}px` : '';
+  stage.style.height = stacked.matches ? `${Math.min(innerHeight * .62, (stage.clientWidth - 28) * h / w + 56)}px` : '';
   const box = stage.getBoundingClientRect();
   if (!box.width) return;
   // Chừa chỗ cho mái hiên phía trên để không che mất đầu người chụp.
   const roof = 34;
-  const availW = box.width - 28, availH = Math.max(200, box.height - 20 - roof);
+  const availW = box.width - 28, availH = Math.max(120, box.height - 20 - roof);
   const k = Math.min(availW / w, availH / h);
   $('#view').style.width = `${w * k}px`;
   $('#view').style.height = `${h * k}px`;

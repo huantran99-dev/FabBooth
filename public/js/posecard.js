@@ -1,12 +1,12 @@
-// Thẻ gợi ý dáng ở buồng chụp: chọn số người, đổi dáng, bật tắt. Điện thoại có thêm hình nhỏ ở góc khung ngắm.
+// Thẻ gợi ý dáng ở buồng chụp: tắt sẵn, ai cần thì bật ở trang đầu hoặc trong buồng. Chọn số người, đổi dáng. Điện thoại có thêm hình nhỏ ở góc khung ngắm.
 import { PEOPLE, posesFor } from './poses.js';
 import { $, el } from './state.js';
 
 const KEY = 'fabbooth-goi-y-dang';
-const saved = () => { try { return localStorage.getItem(KEY) !== 'tat'; } catch { return true; } };
+const saved = () => { try { return localStorage.getItem(KEY) === 'bat'; } catch { return false; } };
 const save = (on) => { try { localStorage.setItem(KEY, on ? 'bat' : 'tat'); } catch { /* chế độ riêng tư thì không nhớ */ } };
 
-let people = 1, on = true, at = 0;
+let people = 1, on = false, at = 0;
 /** Mỗi nhóm một thứ tự xáo trộn, đi hết vòng mới lặp lại. */
 const queues = new Map();
 export function shuffled(list, random = Math.random) {
@@ -21,10 +21,11 @@ const queue = () => {
 
 /** Dáng đang gợi ý, hoặc null khi đã tắt. */
 export const currentPose = () => (on ? queue()[at % queue().length] : null);
-export function nextPose() { at++; draw(); }
+export function nextPose() { if (on) { at++; draw(); } }
 
 function draw() {
   const pose = currentPose();
+  document.querySelectorAll('.pose-switch').forEach((s) => { s.checked = on; });
   $('#pose-body').hidden = $('#pose-mini').hidden = !pose;
   document.querySelectorAll('#pose-people button').forEach((b) => { b.ariaPressed = String(Number(b.value) === people); });
   if (!pose) return;
@@ -37,9 +38,7 @@ function draw() {
 
 export function initPoseCard() {
   on = saved();
-  const toggle = $('#pose-on');
-  toggle.checked = on;
-  toggle.onchange = () => { on = toggle.checked; save(on); draw(); };
+  document.querySelectorAll('.pose-switch').forEach((s) => { s.onchange = () => { on = s.checked; save(on); draw(); }; });
   $('#pose-people').append(...PEOPLE.map((g) => el('button', { type: 'button', value: g.n, textContent: g.name, onclick: () => { people = g.n; at = 0; draw(); } })));
   $('#pose-next').onclick = $('#pose-mini').onclick = nextPose;
   draw();
