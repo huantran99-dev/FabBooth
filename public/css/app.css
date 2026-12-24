@@ -83,15 +83,25 @@ input:checked + .track { background: var(--act); } input:checked + .track::after
 .hero canvas { position: absolute; top: 58px; bottom: 26px; height: calc(100% - 84px); max-width: 84%; object-fit: contain; rotate: 3deg; translate: 44px 0; filter: drop-shadow(0 10px 14px #0d406940); }
 
 /* Màn 2 */
-.booth { display: grid; grid-template-columns: 148px minmax(0, 1fr) 320px; gap: 20px; padding: 4px 24px 20px; height: calc(100dvh - 98px); }
-.slots { list-style: none; margin: 0; padding: 10px; background: #fff; border-radius: 22px; box-shadow: var(--lift); display: flex; flex-direction: column; gap: 8px; align-self: start; max-height: 100%; overflow: auto; }
+.booth { display: grid; grid-template-columns: 188px minmax(0, 1fr) 320px; gap: 20px; padding: 4px 24px 20px; height: calc(100dvh - 98px); }
+.slots { list-style: none; margin: 0; padding: 10px; background: #fff; border-radius: 22px; box-shadow: var(--lift); display: flex; flex-direction: column; gap: 8px; flex: none; width: 124px; }
 .slots button { position: relative; display: grid; place-items: center; width: 100%; padding: 0; border-radius: 12px; overflow: hidden; background: #edf2fd; color: #4b5dae; }
 .slots button:disabled { opacity: 1; }
-.slots.grid { display: grid; grid-template-columns: 1fr 1fr; } .slots.grid span { font-size: 12px; padding-inline: 0; }
+.slots.grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .slots.grid span { font-size: 12px; padding-inline: 0; }
 .slots b { font: 700 48px/1 var(--head); padding-top: 6px; }
 .slots canvas { width: 100%; height: 100%; display: block; }
 .slots span { position: absolute; inset: auto 0 0; padding: 3px; font-size: 13px; background: #fffffff0; }
 .slots [aria-current=true] { box-shadow: 0 0 0 3px var(--act); }
+.side { display: flex; flex-direction: column; align-items: center; gap: 14px; min-height: 0; overflow-y: auto; margin: -6px -8px -10px; padding: 6px 8px 10px; }
+.pose { flex: none; width: 100%; padding: 4px 12px 12px; background: #fff; border-radius: 22px; box-shadow: var(--lift); }
+.pose .switch { justify-content: space-between; gap: 6px; font: 700 24px/1 var(--head); } .pose .switch input { right: 0; } .pose:not(:has(:checked)) { padding-bottom: 4px; }
+.pose-body { display: grid; gap: 6px; justify-items: center; text-align: center; }
+.pose-people { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; padding: 3px; background: #edf2fd; border-radius: 99px; }
+.pose-people button { min-height: 32px; padding: 0; border-radius: 99px; font-size: 13px; white-space: nowrap; } .pose-people [aria-pressed=true] { background: var(--act); color: #fff; }
+.pose-body img { width: 100%; max-width: 150px; height: auto; border-radius: 18px; background: var(--butter); }
+.pose-text b { font: 700 27px/.9 var(--head); } .pose-text p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; }
+.pose .chip { min-height: 40px; background: #edf2fd; }
+.pose-mini { display: none; position: absolute; left: 10px; bottom: 10px; width: 84px; padding: 0; border-radius: 20px; overflow: hidden; background: #ffe7a0e6; box-shadow: 0 0 0 3px #fff; } .pose-mini img { display: block; width: 100%; height: auto; }
 .stage-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
 .stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
 .stage .awning { position: absolute; z-index: 3; top: 0; left: 0; right: 0; width: calc(var(--vw, 100%) + 24px); margin: auto; }
@@ -179,16 +189,20 @@ dialog h2 { font-size: 42px; margin: 0; } .qr svg { width: 100%; display: block;
 #toast { position: fixed; z-index: 20; left: 50%; bottom: 28px; translate: -50%; width: max-content; max-width: 90vw; padding: 12px 22px; border-radius: 22px; background: var(--ink); color: #fff; }
 #print-area { display: none; }
 
-@media (max-width: 1100px) { .booth { grid-template-columns: 110px minmax(0, 1fr) 270px; gap: 14px; padding-inline: 14px; } .decorate { grid-template-columns: minmax(0, 1fr) 330px; } }
+@media (max-width: 1100px) { .booth { grid-template-columns: 164px minmax(0, 1fr) 260px; gap: 14px; padding-inline: 14px; } .decorate { grid-template-columns: minmax(0, 1fr) 330px; } }
 @media (max-width: 820px) {
   .top { padding: 8px 14px; } .logo .ko { display: none; }
   .start, .finish { grid-template-columns: minmax(0, 1fr); height: auto; padding: 8px 18px 28px; } .hero { min-height: 460px; } .sign { width: 92px; left: 14px; }
   .layouts label { flex: 1; width: auto; min-width: 88px; }
-  .booth { display: flex; flex-direction: column; height: auto; } .stage { flex: none; height: min(62vh, 118vw); } .slots, .slots.grid { display: flex; flex-direction: row; order: 1; align-self: stretch; } .slots li { flex: 1; } .slots.grid li, .slots li:only-child { max-width: 90px; } .slots span { font-size: 11px; } .panel { order: 2; }
+  .booth { display: flex; flex-direction: column; height: auto; } .stage { flex: none; height: min(62vh, 118vw); } .side { display: contents; } .slots, .slots.grid { display: flex; flex-direction: row; order: 1; align-self: stretch; width: auto; } .slots, .slots.grid { order: 2; } .panel { order: 3; } .pose { order: 1; } .pose-mini { display: block; }
+  .pose-body { grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; justify-items: start; text-align: left; align-items: center; } .pose-people { grid-column: 1 / -1; } .pose-people button { min-height: 44px; font-size: 15px; } .pose-body img { grid-row: 2 / 4; } .pose .chip { min-height: 44px; }
+  .slots li { flex: 1; } .slots.grid li, .slots li:only-child { max-width: 90px; } .slots span { font-size: 11px; }
   .console { border-radius: 30px; flex-wrap: wrap; } .mascot { width: 70px; margin-top: 0; } .status { font-size: 27px; }
   .decorate { display: flex; flex-direction: column; height: calc(100dvh - 92px); padding: 0 10px 10px; gap: 8px; } .desk { flex: 1.2; } .decorate .panel { flex: 1; padding: 10px 12px; } .scroller { padding: 14px; } .stickers { grid-template-columns: repeat(5, 1fr); }
   .finish { min-height: 0; } .printer { height: 66vh; }
 }
+@media (min-width: 821px) and (max-height: 800px) { .slots:not(.grid) { width: 108px; } .pose-body img { max-width: 126px; } }
+@media (min-width: 821px) and (max-height: 700px) { .slots:not(.grid) { width: 92px; } .pose-body img { max-width: 104px; } .pose-text p { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } .count span { animation: none; } }
 
 @media print {

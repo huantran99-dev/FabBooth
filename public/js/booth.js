@@ -4,20 +4,25 @@ import { createThumbDetector } from './gesture.js';
 import { HOLD_MS, ThumbHold } from './hold.js';
 import { Renderer } from './renderer.js';
 import { buildControls } from './controls.js';
+import { currentPose, initPoseCard, nextPose } from './posecard.js';
 import { sounds } from './sound.js';
-import { $, develop, el, state, workRenderer } from './state.js';
+import { $, WHOLE, develop, el, state, workRenderer } from './state.js';
 
 const video = el('video', { muted: true, playsInline: true });
 const probe = el('canvas', { width: 48, height: 36 }).getContext('2d', { willReadFrequently: true });
+const tiny = el('canvas', { width: 128, height: 128 }).getContext('2d'); // khung hình nhỏ cho hình mẫu bộ lọc
 const hold = new ThumbHold();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let live, controls, stream, detector, detectorState = 'none';
 let raf = 0, session = 0, busy = false, target = 0;
-let gain = [...NEUTRAL_GAIN], lastFrame = -1, lastGain = 0, lastDetect = 0, frameNo = 0;
+let gain = [...NEUTRAL_GAIN], lastFrame = -1, lastGain = 0, frameNo = 0, thumbNo = 0;
+let detecting = false, nextDetect = 0; // chỉ nhận diện một khung hình mỗi lúc
+let sharp = 1, slow = 0, lastTick = 0; // máy yếu thì giảm cỡ hình xem trước, ảnh chụp vẫn giữ nguyên cỡ
 
 export function initBooth({ onDecorate }) {
   controls = buildControls($('#booth-controls'), refreshSlots);
+  initPoseCard();
   $('#shutter').onclick = () => capture();
   $('#to-decorate').onclick = onDecorate;
   $('#camera-retry').onclick = () => openBooth();
@@ -65,7 +70,7 @@ export async function openBooth(deviceId) {
   const mine = ++session;
   busy = false;
   target = nextEmpty();
-  hold.reset({ needRelease: true });
+  hold.reset();
   controls.sync();
   refreshSlots();
   fitView();
@@ -77,7 +82,7 @@ export async function openBooth(deviceId) {
     if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'InsecureError');
     const media = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' }) },
+      video: { width: { ideal: 2560 }, height: { ideal: 1440 }, frameRate: { ideal: 30 }, resizeMode: 'none', ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' }) },
     });
     if (mine !== session) { media.getTracks().forEach((t) => t.stop()); return; }
     stream = media;
@@ -94,7 +99,7 @@ export async function openBooth(deviceId) {
     return;
   }
   if (mine !== session) return;
-  gain = [...NEUTRAL_GAIN]; lastFrame = -1; lastGain = 0;
+  gain = [...NEUTRAL_GAIN]; lastFrame = -1; lastGain = 0; slow = 0; lastTick = 0;
   listCameras();
   updateButtons();
   loop();
@@ -140,32 +145,58 @@ function loop() {
   if (video.readyState < 2 || !video.videoWidth || video.currentTime === lastFrame) return;
   lastFrame = video.currentTime;
   const now = performance.now(), view = viewport();
+  keepSmooth(now);
 
-  if (now - lastGain > 300) {
+  if (now - lastGain > 600) {
     probe.drawImage(video, view.x * video.videoWidth, view.y * video.videoHeight, view.w * video.videoWidth, view.h * video.videoHeight, 0, 0, 48, 36);
     const next = computeAutoGain(probe.getImageData(0, 0, 48, 36).data, 48, 36);
-    const ease = lastGain ? .25 : 1;
+    const ease = lastGain ? .4 : 1;
     gain = gain.map((g, i) => g + (next[i] - g) * ease);
     lastGain = now;
   }
 
-  const { w, h } = state.layout.photos[0], k = 960 / Math.max(w, h);
+  // Vẽ vừa đủ số điểm ảnh mà màn hình hiển thị được.
+  const { w, h } = state.layout.photos[0], shown = $('#view').clientHeight * devicePixelRatio;
+  const k = Math.min(1080, Math.max(480, shown)) * sharp / h;
   live.render(video, view, state.params, Math.round(w * k), Math.round(h * k), gain, now);
 
-  if (++frameNo % 5 === 0) {
-    const t = controls.thumbs[(frameNo / 5) % controls.thumbs.length];
-    const side = Math.min(view.w * video.videoWidth, view.h * video.videoHeight);
-    const sw = side / video.videoWidth, sh = side / video.videoHeight;
-    const out = workRenderer().render(video, { x: (1 - sw) / 2, y: (1 - sh) / 2, w: sw, h: sh, mirror: true }, { ...state.params, filter: t.id, strength: 100 }, 96, 96, gain, 1);
+  // Mỗi lần làm mới một hình mẫu bộ lọc, cả chín hình dùng chung một khung hình nhỏ. Vòng đầu làm nhanh để hiện đủ ngay.
+  if (++frameNo % (thumbNo < controls.thumbs.length ? 2 : 8) === 0) {
+    const i = thumbNo++ % controls.thumbs.length, t = controls.thumbs[i];
+    if (i === 0) {
+      const side = Math.min(view.w * video.videoWidth, view.h * video.videoHeight);
+      tiny.setTransform(-1, 0, 0, 1, 128, 0);
+      tiny.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, 128, 128);
+    }
+    const out = workRenderer().render(tiny.canvas, WHOLE, { ...state.params, filter: t.id, strength: 100 }, 96, 96, gain, 1);
     t.canvas.getContext('2d').drawImage(out, 0, 0);
   }
 
-  if (detectorState === 'ready' && !busy && target >= 0 && now - lastDetect > 90) {
-    lastDetect = now;
-    let hand = null;
-    try { hand = detector.detect(video, now); } catch (err) { console.error(err); detectorState = 'failed'; }
-    onHand(hand, hold.update(Boolean(hand), now), view);
+  if (detectorState === 'ready' && !detecting && !busy && target >= 0 && now >= nextDetect) findHand(now, view);
+}
+
+async function findHand(now, view) {
+  const mine = session;
+  detecting = true;
+  let hand = null;
+  try { hand = await detector.detect(video, now); } catch (err) {
+    if (mine === session) { console.error(err); detectorState = 'failed'; }
   }
+  detecting = false;
+  const done = performance.now();
+  const rest = Math.max(detector.rest, (done - now) * .3); // máy chậm thì nghỉ lâu hơn
+  nextDetect = done + rest;
+  hold.graceMs = Math.max(500, (done - now + rest) * 2.2); // nhận diện thưa thì vẫn cho phép hụt một lần
+  if (mine === session && !busy && target >= 0) onHand(hand, hold.update(Boolean(hand), done), view);
+}
+
+/** Xem trước dưới khoảng 20 hình mỗi giây suốt hai giây thì giảm cỡ hình xem trước một nấc. */
+function keepSmooth(now) {
+  const gap = now - lastTick;
+  lastTick = now;
+  if (gap > 1000) return; // vừa mở camera hoặc vừa quay lại trang
+  slow = Math.max(0, slow + (gap > 50 ? gap : -gap * 2));
+  if (slow > 2000 && sharp > .5) { sharp -= .25; slow = 0; }
 }
 
 let shown = '';
@@ -175,7 +206,7 @@ function onHand(hand, r, view) {
   ring.hidden = !holding;
   if (hand && holding) {
     const box = $('#view').getBoundingClientRect();
-    const size = Math.min(box.height * .6, Math.max(96, hand.size / (view.h * video.videoHeight) * box.height * 1.35));
+    const size = Math.min(box.height * .6, Math.max(96, hand.size / view.h * box.height * 1.35));
     ring.style.left = `${(1 - (hand.x - view.x) / view.w) * 100}%`;
     ring.style.top = `${((hand.y - view.y) / view.h) * 100}%`;
     ring.style.width = ring.style.height = `${size}px`;
@@ -212,7 +243,8 @@ async function capture() {
   updateButtons();
   do {
     setMood('happy');
-    setStatus(`Tạo dáng nào! Ảnh ${target + 1}/${state.layout.photos.length}`);
+    const pose = currentPose();
+    setStatus(`${pose ? `Tạo dáng “${pose.name}”` : 'Tạo dáng'} nào! Ảnh ${target + 1}/${state.layout.photos.length}`);
     for (let n = state.seconds; n > 0; n--) {
       $('#count').replaceChildren(el('span', { textContent: n }));
       sounds.tick();
@@ -221,6 +253,7 @@ async function capture() {
     }
     $('#count').textContent = '';
     snap();
+    nextPose(); // mỗi ảnh một dáng
     refreshSlots();
     await sleep(900);
     if (mine !== session) return;

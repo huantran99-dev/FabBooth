@@ -32,11 +32,16 @@ let worker;
 /** Bộ xử lý ẩn, dùng cho ảnh đã chụp và hình thu nhỏ của bộ lọc. */
 export const workRenderer = () => (worker ??= new Renderer());
 
-const WHOLE = { x: 0, y: 0, w: 1, h: 1, mirror: false };
+export const WHOLE = { x: 0, y: 0, w: 1, h: 1, mirror: false };
 /** Áp bộ lọc hiện tại lên ảnh gốc, ghi vào canvas đích. */
 export function develop(shot, width, height, target = document.createElement('canvas'), params = state.params) {
-  const out = workRenderer().render(shot.raw, WHOLE, params, Math.round(width), Math.round(height), shot.gain, 7);
-  target.width = out.width; target.height = out.height;
-  target.getContext('2d').drawImage(out, 0, 0);
+  const w = Math.round(width), h = Math.round(height);
+  // Lọc và làm nét ở đúng cỡ ảnh gốc rồi mới phóng to, nhờ vậy chi tiết thật không bị nhòe.
+  const k = Math.min(1, shot.raw.height / h, shot.raw.width / w);
+  const out = workRenderer().render(shot.raw, WHOLE, params, Math.round(w * k), Math.round(h * k), shot.gain, 7);
+  target.width = w; target.height = h;
+  const c = target.getContext('2d');
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(out, 0, 0, w, h);
   return target;
 }

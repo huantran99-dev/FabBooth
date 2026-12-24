@@ -50,7 +50,7 @@ void main(){ o = vec4(vec3(skinMask(lit(texture(src, uv).rgb))), 1.); }`;
 
 const FINAL = `${HEAD}
 uniform sampler2D src, soft, wide, skin; uniform vec2 px; uniform vec3 autoGain;
-uniform float smoothAmt, bright, rosy, exposure, shadows, contrast, warmth, denoise, clarity;
+uniform float dim, smoothAmt, bright, rosy, exposure, shadows, contrast, warmth, denoise, clarity;
 uniform vec3 fLift, fGamma, fGain; uniform float fSat, fContrast, fGlow, fGrain, fVignette, strength, seed;
 
 float luma(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
@@ -67,17 +67,17 @@ void main(){
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     if (x == 0 && y == 0) continue;
     vec3 t = texture(src, uv + vec2(x,y)*px).rgb, d = t-raw;
-    float k = exp(-dot(d,d)/.012); sum += t*k; w += k; box += t;
+    float k = exp(-dot(d,d)/(.012+.012*dim)); sum += t*k; w += k; box += t;
   }
   vec3 fine = sum/w, gap = fine-base;
   // Vùng phẳng được làm mịn mạnh hơn, chỗ có chi tiết thì giữ.
-  fine = mix(fine, base, .8*exp(-dot(gap,gap)/.006));
+  fine = mix(fine, base, (.6+.25*dim)*exp(-dot(gap,gap)/(.0015+.0045*dim)));
   vec3 c = mix(raw, fine, denoise);
 
   float mask = texture(skin, uv).r;
   vec3 detail = c-base;
   float edge = smoothstep(.05, .2, length(detail));
-  c = base + detail*mix(1., mix(.2, 1., edge), smoothAmt*mask);
+  c = base + detail*mix(1., mix(.3, 1., edge), smoothAmt*mask);
   // Làm nét theo độ sáng, bỏ qua chênh lệch nhỏ vì đó thường là nhiễu.
   float hp = luma(raw - box/8.);
   hp = sign(hp)*max(abs(hp)-.006-.014*max(autoGain.g-1., 0.), 0.);
@@ -204,10 +204,10 @@ export class Renderer {
     const full = this.#target('full', width, height);
     this.#pass('copy', full, { src: this.source }, { crop: [view.x, view.y, view.w, view.h], mirror: view.mirror ? 1 : 0 });
 
-    // Bán kính mịn da tỉ lệ với chiều cao ảnh, nên xem trước và ảnh xuất ra giống nhau.
-    const hw = Math.max(1, width >> 1), hh = Math.max(1, height >> 1);
+    // Lớp làm mịn chỉ cần cỡ nhỏ. Bán kính tỉ lệ với chiều cao ảnh, nên xem trước và ảnh xuất ra giống nhau.
+    const hh = Math.max(1, Math.min(420, height >> 1)), hw = Math.max(1, Math.round(hh * width / height));
     const a = this.#target('halfA', hw, hh), b = this.#target('halfB', hw, hh);
-    const step = Math.max(1, hh / 420);
+    const step = hh / 420;
     let from = full.tex;
     for (let i = 0; i < 2; i++) {
       this.#pass('bilateral', a, { src: from }, { dir: [step / hw, 0] });
@@ -228,11 +228,13 @@ export class Renderer {
 
     const f = FILTERS.find((x) => x.id === params.filter) ?? FILTERS[0];
     const n = (k) => params[k] / 100;
+    // Ảnh thiếu sáng nhiều nhiễu hơn nên khử nhiễu mạnh dần, ảnh đủ sáng thì giữ nguyên chi tiết.
+    const dim = Math.min(1, Math.max(0, (gainNow[1] - 1.25) / .4));
     this.#pass('final', null, { src: full.tex, soft: b.tex, wide: d.tex, skin: m.tex }, {
       px: [1 / width, 1 / height], autoGain: gainNow,
       smoothAmt: n('smooth'), bright: n('bright'), rosy: n('rosy'),
       exposure: n('exposure'), shadows: n('shadows'), contrast: n('contrast'), warmth: n('warmth'),
-      denoise: n('denoise'), clarity: n('clarity'),
+      dim, denoise: n('denoise') * (1 - dim) + Math.min(1, n('denoise') * 4) * dim, clarity: n('clarity'),
       fLift: f.lift, fGamma: f.gamma, fGain: f.gain, fSat: f.sat, fContrast: f.contrast,
       fGlow: f.glow, fGrain: f.grain, fVignette: f.vignette, strength: n('strength'), seed: seed % 997,
     });

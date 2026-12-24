@@ -181,12 +181,17 @@ export function createServer() {
       if (file !== dir && !file.startsWith(dir + path.sep)) return send(res, 403, 'Không được phép');
       await sendFile(res, file, {
         'Cache-Control': prefix === '/' ? 'no-cache' : 'public, max-age=604800',
+        // Luồng nhận diện tay không thừa hưởng quy tắc của trang, nên tệp của nó phải tự mang theo.
+        ...(file.endsWith('hand-worker.js') && { 'Content-Security-Policy': CSP }),
         ...(file.endsWith('.html') && { 'Content-Security-Policy': CSP, 'Permissions-Policy': 'camera=(self), microphone=()', 'Referrer-Policy': 'no-referrer' }),
       }, prefix !== '/' && /\bgzip\b/.test(req.headers['accept-encoding'] || ''));
     } catch (err) {
       if (res.headersSent) return res.destroy();
       if (err instanceof URIError || err.code === 'ERR_INVALID_URL') return send(res, 400, 'Yêu cầu không hợp lệ');
-      if (err.status) return sendJson(res, err.status, { error: 'Ảnh quá lớn.' });
+      if (err.status) {
+        res.setHeader('Connection', 'close'); // phần còn lại của ảnh chưa đọc, dùng lại kết nối này sẽ bị treo
+        return sendJson(res, err.status, { error: 'Ảnh quá lớn.' });
+      }
       console.error(err);
       sendJson(res, 500, { error: 'Máy chủ gặp lỗi.' });
     }

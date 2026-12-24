@@ -46,3 +46,9 @@ test('chọn địa chỉ Wi-Fi thay vì mạng ảo', () => {
   assert.equal(pickLanAddress({ 'vEthernet (WSL)': a('172.20.0.1'), 'VMware Network': a('192.168.56.1'), 'Wi-Fi': a('192.168.1.20') }), '192.168.1.20');
   assert.equal(pickLanAddress({}), null);
 });
+test('luồng nhận diện tay cũng bị giới hạn nơi được gọi tới', async () => {
+  const res = await fetch(`${base}/js/hand-worker.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-security-policy') ?? '', /connect-src 'self'/);
+  await res.text();
+});

@@ -22,6 +22,7 @@ Lần đầu vào buồng chụp cần có mạng để tải mô hình nhận d
 | Muốn đổi | Sửa ở đâu |
 | --- | --- |
 | Thời gian giơ ngón cái | `HOLD_MS` trong `public/js/hold.js` |
+| Dáng gợi ý ở buồng chụp | `public/js/poses.js` |
 | Bộ lọc, mức chỉnh da và ánh sáng mặc định | `public/js/effects.js` |
 | Sticker, câu chữ có sẵn | `public/js/stickers.js` |
 | Sticker Giáng sinh và Tết | `public/js/holiday.js` |

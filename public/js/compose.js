@@ -254,8 +254,9 @@ export async function drawMarks(c, layout, frame) {
 /**
  * @param photos danh sách canvas đã xử lý (ô trống = null)
  * @param stickers [{img, x, y, w, rot, flip}] theo đơn vị của layout
+ * @param marks có vẽ lớp nhận diện hay không (bàn trang trí vẽ riêng lớp này)
  */
-export async function composeStrip({ layout, frame, photos, caption, date, stickers = [], scale = 1, canvas = document.createElement('canvas') }) {
+export async function composeStrip({ layout, frame, photos, caption, date, stickers = [], marks = true, scale = 1, canvas = document.createElement('canvas') }) {
   await Promise.all([
     document.fonts.load('700 100px Dongle', caption || 'a'),
     document.fonts.load('400 30px "Gowun Dodum"', date || '0'),
@@ -301,7 +302,7 @@ export async function composeStrip({ layout, frame, photos, caption, date, stick
   }
 
   for (const s of stickers) drawCentered(c, s.img, s.x, s.y, s.w, s.rot, s.flip);
-  await drawMarks(c, layout, frame);
+  if (marks) await drawMarks(c, layout, frame);
   return canvas;
 }
 
